@@ -18,11 +18,11 @@
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `inspiration_id` | string | 稳定 ID，全局唯一 |
-| `version` | int | 素材版本，从 1 递增，更新素材/点评时 +1 |
+| `version` | int | 素材版本，从 1 递增；任何更新（素材或点评）都 +1 |
 | `type` | enum | `music` / `text` / `image` |
 | `source` | enum | 七个入口之一（见下） |
-| `material` | object | 原素材或摘录（按 type 展开，见 2.2） |
-| `fragments` | array | 片段定位：音频起止、PDF 页码、快门在录音中的位置等 |
+| `material` | object | 素材本体/引用（按 type 展开，见 2.2） |
+| `fragments` | array | 选中的片段位置（按 type 展开，见 2.2） |
 | `note` | string | 孩子点评，可空 |
 | `created_at` | datetime | 首次入库时间（存储自动记） |
 | `occurred_at` | datetime \| null | 发生时间（拍摄/原素材时间），可空 |
@@ -30,13 +30,26 @@
 
 `source` 枚举值：`local_audio`、`qq_music_link`、`write_text`、`pdf_excerpt`、`wechat_article`、`exhibition_photo`、`online_screenshot`。
 
-### 2.2 material 按 type 展开
+### 2.2 material（素材引用）与 fragments（片段定位）
+
+职责分离：`material` 只放「素材本体/引用」，`fragments` 只放「选中的片段位置」。
+
+**material 按 type 展开：**
 
 | type | material 字段 |
 |---|---|
-| `music` | `audio_ref`（音频引用）+ `start_ms` / `end_ms`（选中区间）；或 `link`（QQ 音乐链接） |
+| `music` | `audio_ref`（音频引用）；或 `link`（QQ 音乐链接） |
 | `text` | `text`（写一句）；或 `excerpt` + `page` + `pdf_ref`（PDF）；或 `excerpt` + `title` + `article_link`（公众号） |
-| `image` | `photo_ref` + `audio_ref` + `shutter_pos_ms`（看展拍照）；或 `screenshot_ref` + `source_link`（线上截图） |
+| `image` | `photo_ref` + `audio_ref`（看展拍照）；或 `screenshot_ref` + `source_link`（线上截图） |
+
+**fragments 按 type：**
+
+| type | fragments 内容 |
+|---|---|
+| `music` | `[{ start_ms, end_ms }]` 选中区间 |
+| `text`（PDF） | `[{ page }]` 页码 |
+| `image`（看展拍照） | `[{ shutter_pos_ms }]` 快门在录音中的位置 |
+| `image`（截图） | `[{ time_point }]` 时间点 |
 
 ## 3. 四模块输入 / 输出
 
@@ -74,6 +87,6 @@
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `inspiration_id` | string | 候选灵感 ID |
-| `preview` | string | 预览（缩略/摘要） |
+| `preview` | object | 预览：image 为缩略图引用，music/text 为文字摘要 |
 | `hit_clues` | array | 命中线索（命中的标签或字段） |
-| `capabilities` | array | 可用能力（如「取色」「试听」「打开出处」） |
+| `capabilities` | array | 可用能力，枚举：`take_color`（取色）/ `listen`（试听）/ `open_source`（打开出处）/ `open_material`（打开原素材） |
