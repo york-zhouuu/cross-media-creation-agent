@@ -100,6 +100,13 @@
     background: rgba(0,0,0,.85); color: #fff; padding: 12px 16px; border-radius: 10px;
     display: none; font-size: 14px; text-align: center; z-index: 10;
   }
+
+  /* ===== 收下成功 ===== */
+  #saved.active { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0f0f0f; }
+  #saved-check { width: 64px; height: 64px; border-radius: 50%; background: #22c55e; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  #saved-title { font-size: 20px; font-weight: 600; }
+  #saved-sub { color: #999; font-size: 14px; text-align: center; line-height: 1.6; }
+  #again { border: none; border-radius: 12px; padding: 14px 30px; font-size: 16px; background: #2563eb; color: #fff; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -130,6 +137,14 @@
     <button id="append">补录一句</button>
     <button id="save">收下</button>
   </div>
+</div>
+
+<!-- 收下成功 -->
+<div id="saved" class="view">
+  <div id="saved-check">✓</div>
+  <p id="saved-title">已收下</p>
+  <p id="saved-sub">照片 + 语音存为一条灵感<br>（灵感库将在 M1 实现）</p>
+  <button id="again">再拍一张</button>
 </div>
 
 <div id="msg"></div>
@@ -270,8 +285,8 @@ function goConfirm() {
 // ===== 确认页操作 =====
 function save() {
   console.log('收下：', { hasPhoto: !!photoDataUrl, hasAudio: !!audioBlob, shutterPosMs, interrupted });
-  toast('已收下（原型不持久化，见 console）');
   stopAll();
+  show('saved');
 }
 
 function retake() {
@@ -314,6 +329,7 @@ $('done').onclick = done;
 $('save').onclick = save;
 $('retake').onclick = retake;
 $('append').onclick = appendRecord;
+$('again').onclick = () => { show('camera'); initCamera(); };
 
 initCamera();
 </script>
