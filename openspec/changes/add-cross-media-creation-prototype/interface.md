@@ -39,14 +39,15 @@
 | type | material 字段 |
 |---|---|
 | `music` | `audio_ref`（音频引用）；或 `link`（QQ 音乐链接） |
-| `text` | `text`（写一句）；或 `excerpt` + `page` + `pdf_ref`（PDF）；或 `excerpt` + `title` + `article_link`（公众号） |
+| `text` | `text`（写一句）；或 `excerpt` + `pdf_ref`（PDF）；或 `excerpt` + `title` + `article_link`（公众号） |
 | `image` | `photo_ref` + `audio_ref`（看展拍照）；或 `screenshot_ref` + `source_link`（线上截图） |
 
 **fragments 按 type：**
 
 | type | fragments 内容 |
 |---|---|
-| `music` | `[{ start_ms, end_ms }]` 选中区间 |
+| `music`（本地音频） | `[{ start_ms, end_ms }]` 选中区间 |
+| `music`（QQ 音乐） | `[{ time_ms }]` 喜欢的时间点 |
 | `text`（PDF） | `[{ page }]` 页码 |
 | `image`（看展拍照） | `[{ shutter_pos_ms }]` 快门在录音中的位置 |
 | `image`（截图） | `[{ time_point }]` 时间点 |
