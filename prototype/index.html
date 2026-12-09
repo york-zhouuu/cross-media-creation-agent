@@ -3,124 +3,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>看展拍照 · M0 真机验证</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: -apple-system, "PingFang SC", sans-serif;
-    background: #000; color: #fff;
-    height: 100vh; overflow: hidden;
-    -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none; user-select: none;
-  }
-  .view { display: none; height: 100vh; position: relative; }
-  .view.active { display: block; }
-
-  /* ===== 取景 ===== */
-  #preview { width: 100%; height: 100%; object-fit: cover; }
-
-  #flash {
-    position: absolute; inset: 0; background: #fff; opacity: 0;
-    pointer-events: none; transition: opacity .15s;
-  }
-  #flash.on { opacity: .9; }
-
-  #thumb {
-    position: absolute; left: 16px; bottom: 110px;
-    width: 56px; height: 56px; border-radius: 8px; border: 2px solid #fff;
-    background: #222 center/cover no-repeat; display: none;
-  }
-
-  #rec-status {
-    position: absolute; top: 0; left: 0; right: 0;
-    display: none; align-items: center; gap: 10px;
-    padding: 14px 16px; background: linear-gradient(rgba(0,0,0,.6), transparent);
-  }
-  #waveform { display: flex; align-items: flex-end; gap: 3px; height: 24px; }
-  #waveform span {
-    width: 4px; border-radius: 2px; background: #ef4444;
-    animation: wave 1s ease-in-out infinite;
-  }
-  @keyframes wave { 0%,100%{height:6px} 50%{height:24px} }
-  #timer { font-size: 15px; font-variant-numeric: tabular-nums; }
-
-  #hint {
-    position: absolute; bottom: 130px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,.7); color: #fff; padding: 8px 14px;
-    border-radius: 20px; font-size: 14px; white-space: nowrap;
-    opacity: 0; transition: opacity .4s; pointer-events: none;
-  }
-  #hint.show { opacity: 1; }
-
-  #toolbar {
-    position: absolute; left: 0; right: 0; bottom: 0;
-    display: flex; align-items: center; justify-content: center; gap: 32px;
-    padding: 22px 0 34px;
-    background: linear-gradient(transparent, rgba(0,0,0,.65));
-  }
-  #shutter {
-    width: 76px; height: 76px; border-radius: 50%;
-    border: 4px solid #fff; background: #fff; cursor: pointer;
-    position: relative;
-  }
-  #shutter:active { transform: scale(.9); }
-  #shutter::after {
-    content: ''; position: absolute; inset: -4px; border-radius: 50%;
-    border: 4px solid rgba(255,255,255,.6); opacity: 0;
-  }
-  #shutter.ripple::after { animation: ripple .5s ease-out; }
-  @keyframes ripple { 0%{opacity:.8; transform:scale(1)} 100%{opacity:0; transform:scale(1.6)} }
-
-  .round-btn {
-    width: 60px; height: 60px; border-radius: 50%;
-    border: none; cursor: pointer; font-size: 26px;
-    background: rgba(255,255,255,.18); color: #fff;
-    display: flex; align-items: center; justify-content: center;
-  }
-  #mic.recording { background: #ef4444; }
-  #done {
-    display: none; border: none; border-radius: 22px;
-    padding: 12px 22px; font-size: 16px; cursor: pointer;
-    background: #2563eb; color: #fff;
-  }
-
-  /* ===== 确认页 ===== */
-  #confirm.active { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: #0f0f0f; }
-  #photo { max-width: 100%; max-height: 52vh; border-radius: 12px; background: #222; }
-  #audio { width: 100%; max-width: 360px; }
-  #confirm-btns { display: flex; gap: 14px; }
-  #confirm-btns button { border-radius: 12px; padding: 15px 34px; font-size: 17px; border: none; cursor: pointer; }
-  #save { background: #2563eb; color: #fff; }
-  #retake { background: transparent; color: #fff; border: 2px solid #555 !important; }
-  #append { background: #16a34a; color: #fff; display: none; }
-
-  #msg {
-    position: fixed; left: 16px; right: 16px; bottom: 16px;
-    background: rgba(0,0,0,.85); color: #fff; padding: 12px 16px; border-radius: 10px;
-    display: none; font-size: 14px; text-align: center; z-index: 10;
-  }
-
-  /* ===== 收下成功 ===== */
-  #saved.active { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0f0f0f; }
-  #saved-check { width: 64px; height: 64px; border-radius: 50%; background: #22c55e; display: flex; align-items: center; justify-content: center; font-size: 34px; }
-  #saved-title { font-size: 20px; font-weight: 600; }
-  #saved-sub { color: #999; font-size: 14px; text-align: center; line-height: 1.6; }
-  #again { border: none; border-radius: 12px; padding: 14px 30px; font-size: 16px; background: #2563eb; color: #fff; cursor: pointer; }
-</style>
+<title>我的灵感库 · 原型</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- 取景 -->
-<div id="camera" class="view active">
+<!-- 首页：灵感库列表 -->
+<div id="home" class="view active">
+  <header class="topbar"><h1>我的灵感</h1></header>
+  <div id="inspiration-list"></div>
+  <div id="empty" class="empty">还没有灵感<br>点右下角「＋」开始</div>
+  <button id="add-btn" class="fab" title="添加灵感">＋</button>
+</div>
+
+<!-- 选类别 -->
+<div id="category" class="view">
+  <button class="back" data-back="home">← 返回</button>
+  <h2 class="page-title">添加灵感</h2>
+  <div class="big-btns">
+    <button class="cat" data-type="music"><span>🎵</span>音乐</button>
+    <button class="cat" data-type="text"><span>✏️</span>文字</button>
+    <button class="cat" data-type="image"><span>🖼️</span>画面</button>
+  </div>
+</div>
+
+<!-- 选入口 -->
+<div id="source" class="view">
+  <button class="back" data-back="category">← 返回</button>
+  <h2 class="page-title" id="source-title">选择入口</h2>
+  <div id="source-list"></div>
+</div>
+
+<!-- 看展拍照 -->
+<div id="camera" class="view">
   <video id="preview" autoplay playsinline muted></video>
   <div id="flash"></div>
   <div id="thumb"></div>
-  <div id="rec-status">
-    <div id="waveform"></div>
-    <span id="timer">0:00</span>
-  </div>
+  <div id="rec-status"><div id="waveform"></div><span id="timer">0:00</span></div>
   <div id="hint">点这里可以边说边拍</div>
+  <button class="back camera-back" data-back="home">←</button>
   <div id="toolbar">
     <button class="round-btn" id="mic" title="说一句">🎤</button>
     <button id="shutter"></button>
@@ -143,195 +64,15 @@
 <div id="saved" class="view">
   <div id="saved-check">✓</div>
   <p id="saved-title">已收下</p>
-  <p id="saved-sub">照片 + 语音存为一条灵感<br>（灵感库将在 M1 实现）</p>
-  <button id="again">再拍一张</button>
+  <p id="saved-sub">已存为一条灵感</p>
+  <div id="saved-btns">
+    <button id="again">再拍一张</button>
+    <button id="back-home">回到灵感库</button>
+  </div>
 </div>
 
 <div id="msg"></div>
 
-<script>
-const $ = id => document.getElementById(id);
-const toast = t => { const m = $('msg'); m.textContent = t; m.style.display = 'block'; setTimeout(() => m.style.display = 'none', 2600); };
-const show = id => {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  $(id).classList.add('active');
-};
-
-// ===== 状态 =====
-let videoStream = null;   // 相机预览
-let audioStream = null;   // 麦克风
-let recorder = null;
-let chunks = [];
-let recStart = 0, timerId = null;
-let recording = false;
-let interrupted = false;  // 录音中断标记（真机事件触发）
-let photoDataUrl = null;
-let audioBlob = null;
-let shutterPosMs = null;
-let firstTime = true;
-
-// ===== 工具 =====
-function supportedMime() {
-  const t = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
-  for (const x of t) if (MediaRecorder.isTypeSupported(x)) return x;
-  return '';
-}
-
-// ===== 进入：相机预览 =====
-async function initCamera() {
-  try {
-    videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    $('preview').srcObject = videoStream;
-    if (firstTime) {
-      $('hint').classList.add('show');
-      setTimeout(() => $('hint').classList.remove('show'), 3000);
-      firstTime = false;
-    }
-  } catch (err) {
-    if (err.name === 'NotFoundError' || err.name === 'NotReadableError') {
-      toast('相机不可用，请从相册选图（原型未实现相册）');
-    } else {
-      toast('无法访问相机：' + err.name);
-    }
-  }
-}
-
-// ===== 说一句：开始录音 =====
-async function startRecording() {
-  if (recording) return;
-  try {
-    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch (err) {
-    toast('麦克风未获准，只保留拍照');
-    return;
-  }
-  chunks = [];
-  interrupted = false;
-  const mime = supportedMime();
-  recorder = new MediaRecorder(audioStream, mime ? { mimeType: mime } : {});
-  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  recorder.onstop = () => { audioBlob = new Blob(chunks, { type: mime }); };
-  recorder.onerror = () => { interrupted = true; };
-  recorder.start();
-  recording = true;
-  recStart = Date.now();
-  shutterPosMs = null;
-  $('mic').classList.add('recording');
-  $('rec-status').style.display = 'flex';
-  $('done').style.display = 'block';
-  buildWaveform();
-  timerId = setInterval(() => {
-    const s = Math.floor((Date.now() - recStart) / 1000);
-    $('timer').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
-  }, 200);
-}
-
-function buildWaveform() {
-  const w = $('waveform'); w.innerHTML = '';
-  for (let i = 0; i < 16; i++) {
-    const s = document.createElement('span');
-    s.style.animationDelay = (i * 0.06) + 's';
-    w.appendChild(s);
-  }
-}
-
-// ===== 快门 =====
-function capturePhoto() {
-  const v = $('preview');
-  const c = document.createElement('canvas');
-  c.width = v.videoWidth; c.height = v.videoHeight;
-  c.getContext('2d').drawImage(v, 0, 0);
-  photoDataUrl = c.toDataURL('image/jpeg', 0.9);
-
-  const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
-  setTimeout(() => f.classList.remove('on'), 160);
-  $('thumb').style.backgroundImage = `url(${photoDataUrl})`;
-  $('thumb').style.display = 'block';
-  const s = $('shutter'); s.classList.remove('ripple'); void s.offsetWidth; s.classList.add('ripple');
-
-  if (recording) {
-    shutterPosMs = Date.now() - recStart;
-    toast('已拍照，继续说');
-  } else {
-    goConfirm();
-  }
-}
-
-// ===== 完成：结束录音进确认页 =====
-function done() {
-  if (recording) stopRecording();
-  goConfirm();
-}
-
-function stopRecording() {
-  if (recorder && recorder.state !== 'inactive') recorder.stop();
-  recording = false;
-  clearInterval(timerId);
-  $('mic').classList.remove('recording');
-  $('rec-status').style.display = 'none';
-  $('done').style.display = 'none';
-}
-
-function goConfirm() {
-  if (!photoDataUrl) { toast('先按快门拍一张'); return; }
-  $('photo').src = photoDataUrl;
-  const a = $('audio');
-  if (audioBlob) { a.src = URL.createObjectURL(audioBlob); a.style.display = 'block'; }
-  else a.style.display = 'none';
-  $('append').style.display = interrupted ? 'block' : 'none';
-  show('confirm');
-}
-
-// ===== 确认页操作 =====
-function save() {
-  console.log('收下：', { hasPhoto: !!photoDataUrl, hasAudio: !!audioBlob, shutterPosMs, interrupted });
-  stopAll();
-  show('saved');
-}
-
-function retake() {
-  audioBlob = null; photoDataUrl = null; shutterPosMs = null; interrupted = false;
-  $('thumb').style.display = 'none';
-  $('append').style.display = 'none';
-  show('camera');
-  // 修复：display:none 后再显示，部分浏览器视频不恢复渲染，需重新绑定并播放
-  const v = $('preview');
-  if (videoStream) { v.srcObject = videoStream; v.play().catch(() => {}); }
-}
-
-function appendRecord() {
-  if (!audioBlob || !audioStream) { toast('没有可补录的录音'); return; }
-  const mime = supportedMime();
-  const rec = new MediaRecorder(audioStream, mime ? { mimeType: mime } : {});
-  const c2 = [];
-  rec.ondataavailable = e => { if (e.data && e.data.size) c2.push(e.data); };
-  rec.onstop = () => {
-    audioBlob = new Blob([audioBlob, new Blob(c2, { type: mime })], { type: mime });
-    $('audio').src = URL.createObjectURL(audioBlob);
-    toast('已补录并拼接');
-  };
-  rec.start();
-  toast('补录中… 再说一句，然后点「补录一句」结束');
-  const btn = $('append');
-  const orig = btn.onclick;
-  btn.onclick = () => { rec.stop(); btn.onclick = orig; toast('补录结束'); };
-}
-
-function stopAll() {
-  [videoStream, audioStream].forEach(s => { if (s) s.getTracks().forEach(t => t.stop()); });
-  videoStream = audioStream = null;
-}
-
-// ===== 绑定 =====
-$('mic').onclick = startRecording;
-$('shutter').onclick = capturePhoto;
-$('done').onclick = done;
-$('save').onclick = save;
-$('retake').onclick = retake;
-$('append').onclick = appendRecord;
-$('again').onclick = () => { show('camera'); initCamera(); };
-
-initCamera();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

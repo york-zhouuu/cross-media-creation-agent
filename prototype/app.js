@@ -1,0 +1,257 @@
+const $ = id => document.getElementById(id);
+const toast = t => { const m = $('msg'); m.textContent = t; m.style.display = 'block'; setTimeout(() => m.style.display = 'none', 2600); };
+const show = id => {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $(id).classList.add('active');
+};
+
+// ===== 存储层（IndexedDB，任务 1.10）=====
+const DB_NAME = 'inspiration-library';
+const DB_VERSION = 1;
+const STORE = 'inspirations';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'inspiration_id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveInspiration(record) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function listInspirations() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+function newId() { return 'insp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+
+// ===== 七个入口（任务 1.3 骨架）=====
+const SOURCES = {
+  music: [
+    { key: 'local_audio', name: '本地音频', icon: '🎵' },
+    { key: 'qq_music_link', name: 'QQ 音乐链接', icon: '🔗' },
+  ],
+  text: [
+    { key: 'write_text', name: '写一句', icon: '✏️' },
+    { key: 'pdf_excerpt', name: '摘一段 PDF', icon: '📄' },
+    { key: 'wechat_article', name: '摘公众号文章', icon: '📰' },
+  ],
+  image: [
+    { key: 'exhibition_photo', name: '看展拍照', icon: '📷' },
+    { key: 'online_screenshot', name: '线上截图', icon: '🖼️' },
+  ],
+};
+const SOURCE_NAMES = { exhibition_photo: '看展拍照', online_screenshot: '线上截图', local_audio: '本地音频', qq_music_link: 'QQ 音乐链接', write_text: '写一句', pdf_excerpt: 'PDF 摘录', wechat_article: '公众号摘录' };
+
+// ===== 首页列表 =====
+async function renderList() {
+  const list = await listInspirations();
+  list.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const wrap = $('inspiration-list');
+  wrap.innerHTML = '';
+  $('empty').style.display = list.length ? 'none' : 'block';
+  list.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    const thumb = document.createElement('div');
+    thumb.className = 'item-thumb';
+    if (r.material && r.material.photo_ref) thumb.style.backgroundImage = `url(${r.material.photo_ref})`;
+    else thumb.textContent = '📦';
+    const body = document.createElement('div');
+    body.className = 'item-body';
+    const title = document.createElement('div');
+    title.className = 'item-title';
+    title.textContent = (r.note || '') + (SOURCE_NAMES[r.source] || r.source);
+    const sub = document.createElement('div');
+    sub.className = 'item-sub';
+    const hasAudio = r.material && r.material.audio_ref;
+    sub.textContent = (hasAudio ? '🎤 ' : '') + new Date(r.created_at).toLocaleString();
+    body.appendChild(title); body.appendChild(sub);
+    div.appendChild(thumb); div.appendChild(body);
+    wrap.appendChild(div);
+  });
+}
+
+// ===== 导航 =====
+document.querySelectorAll('.back').forEach(b => b.onclick = () => show(b.dataset.back));
+$('add-btn').onclick = () => show('category');
+document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
+  const type = b.dataset.type;
+  const list = SOURCES[type];
+  $('source-title').textContent = type === 'music' ? '音乐' : type === 'text' ? '文字' : '画面';
+  const wrap = $('source-list');
+  wrap.innerHTML = '';
+  list.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'cat';
+    btn.innerHTML = `<span>${s.icon}</span>${s.name}`;
+    btn.onclick = () => openSource(s.key);
+    wrap.appendChild(btn);
+  });
+  show('source');
+});
+
+function openSource(key) {
+  if (key === 'exhibition_photo') { show('camera'); initCamera(); }
+  else toast('「' + (SOURCE_NAMES[key] || key) + '」待实现（M1 后续）');
+}
+
+// ===== 看展拍照 =====
+let videoStream = null, audioStream = null, recorder = null, chunks = [];
+let recStart = 0, timerId = null, recording = false, interrupted = false;
+let photoDataUrl = null, audioBlob = null, shutterPosMs = null, firstTime = true;
+
+function supportedMime() {
+  const t = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+  for (const x of t) if (MediaRecorder.isTypeSupported(x)) return x;
+  return '';
+}
+
+async function initCamera() {
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    $('preview').srcObject = videoStream;
+    if (firstTime) {
+      $('hint').classList.add('show');
+      setTimeout(() => $('hint').classList.remove('show'), 3000);
+      firstTime = false;
+    }
+  } catch (err) {
+    toast(err.name === 'NotFoundError' || err.name === 'NotReadableError' ? '相机不可用' : '无法访问相机：' + err.name);
+  }
+}
+
+async function startRecording() {
+  if (recording) return;
+  try { audioStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (err) { toast('麦克风未获准，只保留拍照'); return; }
+  chunks = []; interrupted = false;
+  const mime = supportedMime();
+  recorder = new MediaRecorder(audioStream, mime ? { mimeType: mime } : {});
+  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => { audioBlob = new Blob(chunks, { type: mime }); };
+  recorder.onerror = () => { interrupted = true; };
+  recorder.start();
+  recording = true; recStart = Date.now(); shutterPosMs = null;
+  $('mic').classList.add('recording');
+  $('rec-status').style.display = 'flex';
+  $('done').style.display = 'block';
+  buildWaveform();
+  timerId = setInterval(() => {
+    const s = Math.floor((Date.now() - recStart) / 1000);
+    $('timer').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+  }, 200);
+}
+function buildWaveform() {
+  const w = $('waveform'); w.innerHTML = '';
+  for (let i = 0; i < 16; i++) { const s = document.createElement('span'); s.style.animationDelay = (i*0.06)+'s'; w.appendChild(s); }
+}
+
+function capturePhoto() {
+  const v = $('preview');
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  photoDataUrl = c.toDataURL('image/jpeg', 0.9);
+  const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  setTimeout(() => f.classList.remove('on'), 160);
+  $('thumb').style.backgroundImage = `url(${photoDataUrl})`;
+  $('thumb').style.display = 'block';
+  const s = $('shutter'); s.classList.remove('ripple'); void s.offsetWidth; s.classList.add('ripple');
+  if (recording) { shutterPosMs = Date.now() - recStart; toast('已拍照，继续说'); }
+  else goConfirm();
+}
+
+function done() { if (recording) stopRecording(); goConfirm(); }
+function stopRecording() {
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  recording = false; clearInterval(timerId);
+  $('mic').classList.remove('recording'); $('rec-status').style.display = 'none'; $('done').style.display = 'none';
+}
+
+function goConfirm() {
+  if (!photoDataUrl) { toast('先按快门拍一张'); return; }
+  $('photo').src = photoDataUrl;
+  const a = $('audio');
+  if (audioBlob) { a.src = URL.createObjectURL(audioBlob); a.style.display = 'block'; }
+  else a.style.display = 'none';
+  $('append').style.display = interrupted ? 'block' : 'none';
+  show('confirm');
+}
+
+// ===== 收下：落库 + 回成功页 =====
+async function save() {
+  const record = {
+    inspiration_id: newId(),
+    version: 1,
+    type: 'image',
+    source: 'exhibition_photo',
+    material: { photo_ref: photoDataUrl, audio_ref: audioBlob || null },
+    fragments: shutterPosMs != null ? [{ shutter_pos_ms: shutterPosMs }] : [],
+    note: '',
+    created_at: new Date().toISOString(),
+    occurred_at: null,
+    location: null,
+  };
+  try { await saveInspiration(record); }
+  catch (err) { toast('保存失败：' + err.message); return; }
+  stopAll();
+  show('saved');
+}
+
+function retake() {
+  audioBlob = null; photoDataUrl = null; shutterPosMs = null; interrupted = false;
+  $('thumb').style.display = 'none'; $('append').style.display = 'none';
+  show('camera');
+  const v = $('preview');
+  if (videoStream) { v.srcObject = videoStream; v.play().catch(() => {}); }
+}
+
+function appendRecord() {
+  if (!audioBlob || !audioStream) { toast('没有可补录的录音'); return; }
+  const mime = supportedMime();
+  const rec = new MediaRecorder(audioStream, mime ? { mimeType: mime } : {});
+  const c2 = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) c2.push(e.data); };
+  rec.onstop = () => {
+    audioBlob = new Blob([audioBlob, new Blob(c2, { type: mime })], { type: mime });
+    $('audio').src = URL.createObjectURL(audioBlob); toast('已补录并拼接');
+  };
+  rec.start();
+  toast('补录中… 再说一句，然后点「补录一句」结束');
+  const btn = $('append'); const orig = btn.onclick;
+  btn.onclick = () => { rec.stop(); btn.onclick = orig; toast('补录结束'); };
+}
+
+function stopAll() {
+  [videoStream, audioStream].forEach(s => { if (s) s.getTracks().forEach(t => t.stop()); });
+  videoStream = audioStream = null;
+}
+
+// ===== 绑定 =====
+$('mic').onclick = startRecording;
+$('shutter').onclick = capturePhoto;
+$('done').onclick = done;
+$('save').onclick = save;
+$('retake').onclick = retake;
+$('append').onclick = appendRecord;
+$('again').onclick = () => { show('camera'); initCamera(); };
+$('back-home').onclick = () => { renderList(); show('home'); };
+
+// ===== 启动：渲染首页 =====
+renderList();
