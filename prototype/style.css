@@ -116,6 +116,14 @@ button { font-family: inherit; }
 #again { background: #2563eb; color: #fff; }
 #back-home { background: #333; color: #fff; }
 
+/* ===== 写一句 ===== */
+#write.active { display: flex; flex-direction: column; background: #0f0f0f; padding: 20px; }
+#write-text { flex: 1; background: #1a1a1a; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 18px; line-height: 1.6; resize: none; font-family: inherit; }
+.primary-btn { border: none; border-radius: 12px; padding: 15px; font-size: 17px; background: #2563eb; color: #fff; cursor: pointer; margin-top: 16px; }
+.primary-btn:disabled { opacity: .4; }
+.note-input { width: 100%; max-width: 360px; background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-family: inherit; }
+.detail-text { font-size: 20px; line-height: 1.6; color: #eee; max-width: 90%; text-align: center; }
+
 #msg {
   position: fixed; left: 16px; right: 16px; bottom: 16px;
   background: rgba(0,0,0,.85); color: #fff; padding: 12px 16px; border-radius: 10px;

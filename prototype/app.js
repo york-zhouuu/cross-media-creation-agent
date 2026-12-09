@@ -71,6 +71,7 @@ async function renderList() {
     const thumb = document.createElement('div');
     thumb.className = 'item-thumb';
     if (r.material && r.material.photo_ref) thumb.style.backgroundImage = `url(${r.material.photo_ref})`;
+    else if (r.material && r.material.text) thumb.textContent = '📝';
     else thumb.textContent = '📦';
     const body = document.createElement('div');
     body.className = 'item-body';
@@ -89,7 +90,11 @@ async function renderList() {
 }
 
 function openDetail(r) {
-  $('detail-photo').src = (r.material && r.material.photo_ref) || '';
+  const isText = r.material && r.material.text;
+  $('detail-photo').style.display = isText ? 'none' : 'block';
+  $('detail-text').style.display = isText ? 'block' : 'none';
+  if (isText) { $('detail-text').textContent = r.material.text; }
+  else { $('detail-photo').src = (r.material && r.material.photo_ref) || ''; }
   const a = $('detail-audio');
   if (r.material && r.material.audio_ref) {
     a.src = URL.createObjectURL(r.material.audio_ref); a.style.display = 'block';
@@ -124,6 +129,7 @@ document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
 
 function openSource(key) {
   if (key === 'exhibition_photo') { show('camera'); initCamera(); }
+  else if (key === 'write_text') { $('write-text').value = ''; $('write-save').disabled = true; show('write'); }
   else toast('「' + (SOURCE_NAMES[key] || key) + '」待实现（M1 后续）');
 }
 
@@ -219,7 +225,7 @@ async function save() {
     source: 'exhibition_photo',
     material: { photo_ref: photoDataUrl, audio_ref: audioBlob || null },
     fragments: shutterPosMs != null ? [{ shutter_pos_ms: shutterPosMs }] : [],
-    note: '',
+    note: $('note-input').value.trim(),
     created_at: new Date().toISOString(),
     occurred_at: null,
     location: null,
@@ -268,6 +274,13 @@ $('retake').onclick = retake;
 $('append').onclick = appendRecord;
 $('again').onclick = () => { show('camera'); initCamera(); };
 $('back-home').onclick = () => { renderList(); show('home'); };
+$('write-text').oninput = e => { $('write-save').disabled = !e.target.value.trim(); };
+$('write-save').onclick = async () => {
+  const text = $('write-text').value.trim();
+  if (!text) return;
+  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'text', source: 'write_text', material: { text }, fragments: [], note: '', created_at: new Date().toISOString(), occurred_at: null, location: null });
+  renderList(); show('home');
+};
 
 // ===== 启动：渲染首页 =====
 renderList();

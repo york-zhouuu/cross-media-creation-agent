@@ -34,6 +34,14 @@
   <div id="source-list"></div>
 </div>
 
+<!-- 写一句 -->
+<div id="write" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">写一句</h2>
+  <textarea id="write-text" placeholder="写下你此刻的想法…"></textarea>
+  <button id="write-save" class="primary-btn" disabled>收下</button>
+</div>
+
 <!-- 看展拍照 -->
 <div id="camera" class="view">
   <video id="preview" autoplay playsinline muted></video>
@@ -53,6 +61,7 @@
 <div id="confirm" class="view">
   <img id="photo" alt="照片">
   <audio id="audio" controls></audio>
+  <input id="note-input" class="note-input" placeholder="补一句点评（可选）">
   <div id="confirm-btns">
     <button id="retake">重来</button>
     <button id="append">补录一句</button>
@@ -64,6 +73,7 @@
 <div id="detail" class="view">
   <button class="back" data-back="home">← 返回</button>
   <img id="detail-photo" alt="照片">
+  <div id="detail-text" class="detail-text" style="display:none"></div>
   <div class="detail-line"><span class="label">🎤 现场语音</span><span id="detail-audio-none" class="val">无</span></div>
   <audio id="detail-audio" controls style="display:none"></audio>
   <div class="detail-line"><span class="label">文字点评</span><span id="detail-note" class="val">（无）</span></div>
