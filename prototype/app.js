@@ -90,23 +90,35 @@ async function renderList() {
 }
 
 function openDetail(r) {
-  const isText = r.material && r.material.text;
+  const src = r.source;
+  const isText = src === 'write_text';
+  const hasVoice = src === 'exhibition_photo';
+
+  // 主内容区：写一句显示文字，其余显示图片（photo_ref 或 screenshot_ref）
   $('detail-photo').style.display = isText ? 'none' : 'block';
   $('detail-text').style.display = isText ? 'block' : 'none';
-  $('detail-audio-line').style.display = isText ? 'none' : 'flex';
-  $('detail-note-line').style.display = isText ? 'none' : 'flex';
-  if (isText) { $('detail-text').textContent = r.material.text; }
-  else { $('detail-photo').src = (r.material && r.material.photo_ref) || ''; }
+  if (isText) {
+    $('detail-text').textContent = r.material.text;
+  } else {
+    $('detail-photo').src = (r.material && (r.material.photo_ref || r.material.screenshot_ref)) || '';
+  }
+
+  // 现场语音：仅看展拍照显示
+  $('detail-audio-line').style.display = hasVoice ? 'flex' : 'none';
   const a = $('detail-audio');
-  if (r.material && r.material.audio_ref) {
+  if (hasVoice && r.material && r.material.audio_ref) {
     a.src = URL.createObjectURL(r.material.audio_ref); a.style.display = 'block';
     $('detail-audio-none').style.display = 'none';
   } else {
     a.style.display = 'none'; a.removeAttribute('src');
     $('detail-audio-none').style.display = 'inline';
   }
+
+  // 文字点评：写一句不显示，其余显示
+  $('detail-note-line').style.display = isText ? 'none' : 'flex';
   $('detail-note').textContent = r.note || '（无）';
-  let meta = (SOURCE_NAMES[r.source] || r.source) + ' · ' + new Date(r.created_at).toLocaleString();
+
+  let meta = (SOURCE_NAMES[src] || src) + ' · ' + new Date(r.created_at).toLocaleString();
   if (r.occurred_at) meta += ' · 拍摄 ' + new Date(r.occurred_at).toLocaleString();
   $('detail-meta').textContent = meta;
   show('detail');
