@@ -91,9 +91,14 @@ async function renderList() {
 function openDetail(r) {
   $('detail-photo').src = (r.material && r.material.photo_ref) || '';
   const a = $('detail-audio');
-  if (r.material && r.material.audio_ref) { a.src = URL.createObjectURL(r.material.audio_ref); a.style.display = 'block'; }
-  else { a.style.display = 'none'; a.removeAttribute('src'); }
-  $('detail-note').textContent = r.note || '（无点评）';
+  if (r.material && r.material.audio_ref) {
+    a.src = URL.createObjectURL(r.material.audio_ref); a.style.display = 'block';
+    $('detail-audio-none').style.display = 'none';
+  } else {
+    a.style.display = 'none'; a.removeAttribute('src');
+    $('detail-audio-none').style.display = 'inline';
+  }
+  $('detail-note').textContent = r.note || '（无）';
   $('detail-meta').textContent = (SOURCE_NAMES[r.source] || r.source) + ' · ' + new Date(r.created_at).toLocaleString();
   show('detail');
 }

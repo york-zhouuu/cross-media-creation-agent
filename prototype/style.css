@@ -101,7 +101,9 @@ button { font-family: inherit; }
 #detail.active { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: #0f0f0f; }
 #detail-photo { max-width: 100%; max-height: 52vh; border-radius: 12px; background: #222; }
 #detail-audio { width: 100%; max-width: 360px; }
-#detail-note { font-size: 16px; color: #eee; }
+.detail-line { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.detail-line .label { color: #999; flex-shrink: 0; }
+.detail-line .val { color: #eee; }
 #detail-meta { font-size: 13px; color: #999; }
 
 /* ===== 收下成功 ===== */

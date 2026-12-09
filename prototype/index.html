@@ -64,8 +64,9 @@
 <div id="detail" class="view">
   <button class="back" data-back="home">← 返回</button>
   <img id="detail-photo" alt="照片">
-  <audio id="detail-audio" controls></audio>
-  <p id="detail-note"></p>
+  <div class="detail-line"><span class="label">🎤 现场语音</span><span id="detail-audio-none" class="val">无</span></div>
+  <audio id="detail-audio" controls style="display:none"></audio>
+  <div class="detail-line"><span class="label">文字点评</span><span id="detail-note" class="val">（无）</span></div>
   <p id="detail-meta"></p>
 </div>
 
