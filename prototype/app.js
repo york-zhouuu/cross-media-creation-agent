@@ -93,6 +93,7 @@ function openDetail(r) {
   const isText = r.material && r.material.text;
   $('detail-photo').style.display = isText ? 'none' : 'block';
   $('detail-text').style.display = isText ? 'block' : 'none';
+  $('detail-audio-line').style.display = isText ? 'none' : 'flex';
   if (isText) { $('detail-text').textContent = r.material.text; }
   else { $('detail-photo').src = (r.material && r.material.photo_ref) || ''; }
   const a = $('detail-audio');
