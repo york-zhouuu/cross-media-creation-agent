@@ -42,6 +42,19 @@
   <button id="write-save" class="primary-btn" disabled>收下</button>
 </div>
 
+<!-- 线上截图 -->
+<div id="screenshot" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">线上截图</h2>
+  <img id="ss-preview" alt="截图预览">
+  <button id="ss-pick" class="primary-btn">从相册选图</button>
+  <input type="file" id="ss-file" accept="image/*" style="display:none">
+  <input id="ss-link" class="note-input" placeholder="视频/文章链接（可选）">
+  <input id="ss-time" class="note-input" placeholder="时间点，如 12:30（可选）">
+  <input id="ss-note" class="note-input" placeholder="补一句点评（可选）">
+  <button id="ss-save" class="primary-btn" disabled>收下</button>
+</div>
+
 <!-- 看展拍照 -->
 <div id="camera" class="view">
   <video id="preview" autoplay playsinline muted></video>
