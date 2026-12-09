@@ -106,7 +106,9 @@ function openDetail(r) {
     $('detail-audio-none').style.display = 'inline';
   }
   $('detail-note').textContent = r.note || '（无）';
-  $('detail-meta').textContent = (SOURCE_NAMES[r.source] || r.source) + ' · ' + new Date(r.created_at).toLocaleString();
+  let meta = (SOURCE_NAMES[r.source] || r.source) + ' · ' + new Date(r.created_at).toLocaleString();
+  if (r.occurred_at) meta += ' · 拍摄 ' + new Date(r.occurred_at).toLocaleString();
+  $('detail-meta').textContent = meta;
   show('detail');
 }
 
@@ -132,7 +134,7 @@ document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
 function openSource(key) {
   if (key === 'exhibition_photo') { show('camera'); initCamera(); }
   else if (key === 'write_text') { $('write-text').value = ''; $('write-save').disabled = true; show('write'); }
-  else if (key === 'online_screenshot') { $('ss-preview').style.display = 'none'; $('ss-preview').removeAttribute('src'); $('ss-link').value = ''; $('ss-time').value = ''; $('ss-note').value = ''; $('ss-save').disabled = true; show('screenshot'); }
+  else if (key === 'online_screenshot') { $('ss-preview').style.display = 'none'; $('ss-preview').removeAttribute('src'); $('ss-link').value = ''; $('ss-note').value = ''; $('ss-save').disabled = true; show('screenshot'); }
   else toast('「' + (SOURCE_NAMES[key] || key) + '」待实现（M1 后续）');
 }
 
@@ -284,19 +286,19 @@ $('write-save').onclick = async () => {
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'text', source: 'write_text', material: { text }, fragments: [], note: '', created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
 };
-let ssDataUrl = null;
+let ssDataUrl = null, ssFileTime = null;
 $('ss-pick').onclick = () => $('ss-file').click();
 $('ss-file').onchange = e => {
   const f = e.target.files[0];
   if (!f) return;
+  ssFileTime = f.lastModified ? new Date(f.lastModified).toISOString() : null;
   const reader = new FileReader();
   reader.onload = () => { ssDataUrl = reader.result; $('ss-preview').src = ssDataUrl; $('ss-preview').style.display = 'block'; $('ss-save').disabled = false; };
   reader.readAsDataURL(f);
 };
 $('ss-save').onclick = async () => {
   if (!ssDataUrl) return;
-  const time = $('ss-time').value.trim();
-  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'image', source: 'online_screenshot', material: { screenshot_ref: ssDataUrl, source_link: $('ss-link').value.trim() || null }, fragments: time ? [{ time_point: time }] : [], note: $('ss-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
+  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'image', source: 'online_screenshot', material: { screenshot_ref: ssDataUrl, source_link: $('ss-link').value.trim() || null }, fragments: [], note: $('ss-note').value.trim(), created_at: new Date().toISOString(), occurred_at: ssFileTime, location: null });
   renderList(); show('home');
 };
 
