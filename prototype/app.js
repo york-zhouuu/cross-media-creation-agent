@@ -70,8 +70,10 @@ async function renderList() {
     div.className = 'item';
     const thumb = document.createElement('div');
     thumb.className = 'item-thumb';
-    if (r.material && r.material.photo_ref) thumb.style.backgroundImage = `url(${r.material.photo_ref})`;
+    const img = r.material && (r.material.photo_ref || r.material.screenshot_ref);
+    if (img) thumb.style.backgroundImage = `url(${img})`;
     else if (r.material && r.material.text) thumb.textContent = '📝';
+    else if (r.type === 'music') thumb.textContent = '🎵';
     else thumb.textContent = '📦';
     const body = document.createElement('div');
     body.className = 'item-body';
@@ -93,21 +95,26 @@ function openDetail(r) {
   const src = r.source;
   const isText = src === 'write_text';
   const hasVoice = src === 'exhibition_photo';
+  const isAudio = src === 'local_audio';
 
-  // 主内容区：写一句显示文字，其余显示图片（photo_ref 或 screenshot_ref）
-  $('detail-photo').style.display = isText ? 'none' : 'block';
+  // 主内容区：写一句显示文字，本地音频不显示图片，其余显示图片
+  $('detail-photo').style.display = (isText || isAudio) ? 'none' : 'block';
   $('detail-text').style.display = isText ? 'block' : 'none';
   if (isText) {
     $('detail-text').textContent = r.material.text;
-  } else {
+  } else if (!isAudio) {
     $('detail-photo').src = (r.material && (r.material.photo_ref || r.material.screenshot_ref)) || '';
   }
 
-  // 现场语音：仅看展拍照显示
-  $('detail-audio-line').style.display = hasVoice ? 'flex' : 'none';
+  // 音频行：看展拍照（现场语音）或本地音频（试听）
+  const showAudio = hasVoice || isAudio;
+  $('detail-audio-line').style.display = showAudio ? 'flex' : 'none';
+  $('audio-label').textContent = hasVoice ? '🎤 现场语音' : '🎵 音频试听';
   const a = $('detail-audio');
-  if (hasVoice && r.material && r.material.audio_ref) {
-    a.src = URL.createObjectURL(r.material.audio_ref); a.style.display = 'block';
+  const ar = r.material && r.material.audio_ref;
+  if (showAudio && ar) {
+    a.src = (typeof ar === 'string') ? ar : URL.createObjectURL(ar);
+    a.style.display = 'block';
     $('detail-audio-none').style.display = 'none';
   } else {
     a.style.display = 'none'; a.removeAttribute('src');
@@ -147,6 +154,7 @@ function openSource(key) {
   if (key === 'exhibition_photo') { show('camera'); initCamera(); }
   else if (key === 'write_text') { $('write-text').value = ''; $('write-save').disabled = true; show('write'); }
   else if (key === 'online_screenshot') { $('ss-preview').style.display = 'none'; $('ss-preview').removeAttribute('src'); $('ss-link').value = ''; $('ss-note').value = ''; $('ss-save').disabled = true; show('screenshot'); }
+  else if (key === 'local_audio') { $('ai-player').style.display = 'none'; $('ai-player').removeAttribute('src'); $('ai-note').value = ''; $('ai-save').disabled = true; show('audio-import'); }
   else toast('「' + (SOURCE_NAMES[key] || key) + '」待实现（M1 后续）');
 }
 
@@ -311,6 +319,21 @@ $('ss-file').onchange = e => {
 $('ss-save').onclick = async () => {
   if (!ssDataUrl) return;
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'image', source: 'online_screenshot', material: { screenshot_ref: ssDataUrl, source_link: $('ss-link').value.trim() || null }, fragments: [], note: $('ss-note').value.trim(), created_at: new Date().toISOString(), occurred_at: ssFileTime, location: null });
+  renderList(); show('home');
+};
+let aiDataUrl = null;
+$('ai-pick').onclick = () => $('ai-file').click();
+$('ai-file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => { aiDataUrl = reader.result; $('ai-player').src = aiDataUrl; $('ai-player').style.display = 'block'; $('ai-save').disabled = false; };
+  reader.readAsDataURL(f);
+};
+$('ai-save').onclick = async () => {
+  if (!aiDataUrl) return;
+  const dur = Math.round(($('ai-player').duration || 0) * 1000);
+  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'music', source: 'local_audio', material: { audio_ref: aiDataUrl }, fragments: dur ? [{ start_ms: 0, end_ms: dur }] : [], note: $('ai-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
 };
 

@@ -54,6 +54,17 @@
   <button id="ss-save" class="primary-btn" disabled>收下</button>
 </div>
 
+<!-- 本地音频 -->
+<div id="audio-import" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">本地音频</h2>
+  <button id="ai-pick" class="primary-btn">选择音频文件</button>
+  <input type="file" id="ai-file" accept="audio/*" style="display:none">
+  <audio id="ai-player" controls></audio>
+  <input id="ai-note" class="note-input" placeholder="补一句点评（可选）">
+  <button id="ai-save" class="primary-btn" disabled>收下</button>
+</div>
+
 <!-- 看展拍照 -->
 <div id="camera" class="view">
   <video id="preview" autoplay playsinline muted></video>
@@ -86,7 +97,7 @@
   <button class="back" data-back="home">← 返回</button>
   <img id="detail-photo" alt="照片">
   <div id="detail-text" class="detail-text" style="display:none"></div>
-  <div class="detail-line" id="detail-audio-line"><span class="label">🎤 现场语音</span><span id="detail-audio-none" class="val">无</span></div>
+  <div class="detail-line" id="detail-audio-line"><span class="label" id="audio-label">🎤 现场语音</span><span id="detail-audio-none" class="val">无</span></div>
   <audio id="detail-audio" controls style="display:none"></audio>
   <div class="detail-line" id="detail-note-line"><span class="label">文字点评</span><span id="detail-note" class="val">（无）</span></div>
   <p id="detail-meta"></p>
