@@ -80,11 +80,22 @@ async function renderList() {
     const sub = document.createElement('div');
     sub.className = 'item-sub';
     const hasAudio = r.material && r.material.audio_ref;
-    sub.textContent = (hasAudio ? '🎤 ' : '') + new Date(r.created_at).toLocaleString();
+    sub.textContent = (hasAudio ? '🎤 有语音 · ' : '') + new Date(r.created_at).toLocaleString();
     body.appendChild(title); body.appendChild(sub);
     div.appendChild(thumb); div.appendChild(body);
+    div.onclick = () => openDetail(r);
     wrap.appendChild(div);
   });
+}
+
+function openDetail(r) {
+  $('detail-photo').src = (r.material && r.material.photo_ref) || '';
+  const a = $('detail-audio');
+  if (r.material && r.material.audio_ref) { a.src = URL.createObjectURL(r.material.audio_ref); a.style.display = 'block'; }
+  else { a.style.display = 'none'; a.removeAttribute('src'); }
+  $('detail-note').textContent = r.note || '（无点评）';
+  $('detail-meta').textContent = (SOURCE_NAMES[r.source] || r.source) + ' · ' + new Date(r.created_at).toLocaleString();
+  show('detail');
 }
 
 // ===== 导航 =====
