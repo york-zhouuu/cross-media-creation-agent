@@ -93,25 +93,31 @@ async function renderList() {
 
 function openDetail(r) {
   const src = r.source;
+  const m = r.material || {};
   const isText = src === 'write_text';
   const hasVoice = src === 'exhibition_photo';
   const isAudio = src === 'local_audio';
+  const isLink = src === 'qq_music_link' || src === 'wechat_article' || src === 'pdf_excerpt';
 
-  // 主内容区：写一句显示文字，本地音频不显示图片，其余显示图片
-  $('detail-photo').style.display = (isText || isAudio) ? 'none' : 'block';
-  $('detail-text').style.display = isText ? 'block' : 'none';
-  if (isText) {
-    $('detail-text').textContent = r.material.text;
-  } else if (!isAudio) {
-    $('detail-photo').src = (r.material && (r.material.photo_ref || r.material.screenshot_ref)) || '';
-  }
+  // 主内容区
+  const showPhoto = !isText && !isAudio && !isLink;
+  $('detail-photo').style.display = showPhoto ? 'block' : 'none';
+  $('detail-text').style.display = (isText || isLink) ? 'block' : 'none';
+  if (isText) $('detail-text').textContent = m.text;
+  else if (isLink) $('detail-text').textContent = m.title || m.excerpt || SOURCE_NAMES[src];
+  else if (showPhoto) $('detail-photo').src = (m.photo_ref || m.screenshot_ref) || '';
+
+  // 出处链接
+  const link = m.link || m.article_link || m.source_link;
+  $('detail-link').style.display = link ? 'block' : 'none';
+  if (link) $('detail-link').href = link;
 
   // 音频行：看展拍照（现场语音）或本地音频（试听）
   const showAudio = hasVoice || isAudio;
   $('detail-audio-line').style.display = showAudio ? 'flex' : 'none';
   $('audio-label').textContent = hasVoice ? '🎤 现场语音' : '🎵 音频试听';
   const a = $('detail-audio');
-  const ar = r.material && r.material.audio_ref;
+  const ar = m.audio_ref;
   if (showAudio && ar) {
     a.src = (typeof ar === 'string') ? ar : URL.createObjectURL(ar);
     a.style.display = 'block';
@@ -155,6 +161,7 @@ function openSource(key) {
   else if (key === 'write_text') { $('write-text').value = ''; $('write-save').disabled = true; show('write'); }
   else if (key === 'online_screenshot') { $('ss-preview').style.display = 'none'; $('ss-preview').removeAttribute('src'); $('ss-link').value = ''; $('ss-note').value = ''; $('ss-save').disabled = true; show('screenshot'); }
   else if (key === 'local_audio') { $('ai-player').style.display = 'none'; $('ai-player').removeAttribute('src'); $('ai-note').value = ''; $('ai-save').disabled = true; show('audio-import'); }
+  else if (key === 'qq_music_link') { $('qm-link').value = ''; $('qm-title').value = ''; $('qm-time').value = ''; $('qm-note').value = ''; $('qm-save').disabled = true; show('qq-music'); }
   else toast('「' + (SOURCE_NAMES[key] || key) + '」待实现（M1 后续）');
 }
 
@@ -334,6 +341,14 @@ $('ai-save').onclick = async () => {
   if (!aiDataUrl) return;
   const dur = Math.round(($('ai-player').duration || 0) * 1000);
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'music', source: 'local_audio', material: { audio_ref: aiDataUrl }, fragments: dur ? [{ start_ms: 0, end_ms: dur }] : [], note: $('ai-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
+  renderList(); show('home');
+};
+$('qm-link').oninput = e => { $('qm-save').disabled = !e.target.value.trim(); };
+$('qm-save').onclick = async () => {
+  const link = $('qm-link').value.trim();
+  if (!link) return;
+  const time = $('qm-time').value.trim();
+  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'music', source: 'qq_music_link', material: { link, title: $('qm-title').value.trim() || null }, fragments: time ? [{ time_point: time }] : [], note: $('qm-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
 };
 

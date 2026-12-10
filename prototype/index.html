@@ -65,6 +65,17 @@
   <button id="ai-save" class="primary-btn" disabled>收下</button>
 </div>
 
+<!-- QQ音乐链接 -->
+<div id="qq-music" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">QQ 音乐链接</h2>
+  <input id="qm-link" class="note-input" placeholder="粘贴 QQ 音乐曲目链接">
+  <input id="qm-title" class="note-input" placeholder="曲名（可选）">
+  <input id="qm-time" class="note-input" placeholder="喜欢的时间点，如 0:38（可选）">
+  <input id="qm-note" class="note-input" placeholder="听感（可选）">
+  <button id="qm-save" class="primary-btn" disabled>收下</button>
+</div>
+
 <!-- 看展拍照 -->
 <div id="camera" class="view">
   <video id="preview" autoplay playsinline muted></video>
@@ -97,6 +108,7 @@
   <button class="back" data-back="home">← 返回</button>
   <img id="detail-photo" alt="照片">
   <div id="detail-text" class="detail-text" style="display:none"></div>
+  <a id="detail-link" href="#" target="_blank" rel="noopener" class="detail-link" style="display:none">打开出处</a>
   <div class="detail-line" id="detail-audio-line"><span class="label" id="audio-label">🎤 现场语音</span><span id="detail-audio-none" class="val">无</span></div>
   <audio id="detail-audio" controls style="display:none"></audio>
   <div class="detail-line" id="detail-note-line"><span class="label">文字点评</span><span id="detail-note" class="val">（无）</span></div>
