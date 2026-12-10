@@ -4,6 +4,7 @@ const show = id => {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   $(id).classList.add('active');
 };
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 
 // ===== 存储层（IndexedDB，任务 1.10）=====
 const DB_NAME = 'inspiration-library';
@@ -161,10 +162,10 @@ function openSource(key) {
   if (key === 'exhibition_photo') { show('camera'); initCamera(); }
   else if (key === 'write_text') { $('write-text').value = ''; $('write-save').disabled = true; show('write'); }
   else if (key === 'online_screenshot') { $('ss-preview').style.display = 'none'; $('ss-preview').removeAttribute('src'); $('ss-link').value = ''; $('ss-note').value = ''; $('ss-save').disabled = true; show('screenshot'); }
-  else if (key === 'local_audio') { $('ai-player').style.display = 'none'; $('ai-player').removeAttribute('src'); $('ai-note').value = ''; $('ai-save').disabled = true; show('audio-import'); }
+  else if (key === 'local_audio') { aiDataUrl = null; $('ai-player').style.display = 'none'; $('ai-player').removeAttribute('src'); $('ai-preview').style.display = 'none'; $('ai-note').value = ''; $('ai-save').disabled = true; show('audio-import'); }
   else if (key === 'qq_music_link') { $('qm-link').value = ''; $('qm-title').value = ''; $('qm-time').value = ''; $('qm-note').value = ''; $('qm-save').disabled = true; show('qq-music'); }
   else if (key === 'wechat_article') { $('wx-link').value = ''; $('wx-title').value = ''; $('wx-excerpt').value = ''; $('wx-note').value = ''; $('wx-save').disabled = true; show('wechat'); }
-  else if (key === 'pdf_excerpt') { pfDataUrl = null; $('pf-name').textContent = ''; $('pf-page').value = ''; $('pf-excerpt').value = ''; $('pf-save').disabled = true; show('pdf'); }
+  else if (key === 'pdf_excerpt') { pfDataUrl = null; pfPdf = null; $('pf-name').textContent = ''; $('pf-page').value = ''; $('pf-excerpt').value = ''; $('pf-save').disabled = true; $('pf-canvas').style.display = 'none'; $('pf-preview-page').style.display = 'none'; show('pdf'); }
   else toast('「' + (SOURCE_NAMES[key] || key) + '」待实现（M1 后续）');
 }
 
@@ -331,25 +332,57 @@ $('ss-save').onclick = async () => {
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'image', source: 'online_screenshot', material: { screenshot_ref: ssDataUrl, source_link: $('ss-link').value.trim() || null }, fragments: [], note: $('ss-note').value.trim(), created_at: new Date().toISOString(), occurred_at: ssFileTime, location: null });
   renderList(); show('home');
 };
-let aiDataUrl = null;
+let aiDataUrl = null, aiDuration = 0;
 $('ai-pick').onclick = () => $('ai-file').click();
 $('ai-file').onchange = e => {
   const f = e.target.files[0];
   if (!f) return;
   const reader = new FileReader();
-  reader.onload = () => { aiDataUrl = reader.result; $('ai-player').src = aiDataUrl; $('ai-player').style.display = 'block'; $('ai-save').disabled = false; };
+  reader.onload = () => {
+    aiDataUrl = reader.result;
+    const p = $('ai-player');
+    p.src = aiDataUrl;
+    p.style.display = 'block';
+    p.onloadedmetadata = () => {
+      aiDuration = p.duration || 0;
+      $('ai-start').max = aiDuration; $('ai-end').max = aiDuration;
+      $('ai-start').value = 0; $('ai-end').value = aiDuration;
+      $('ai-start-val').textContent = '0s';
+      $('ai-end-val').textContent = Math.round(aiDuration) + 's';
+      $('ai-preview').style.display = 'block';
+      $('ai-save').disabled = false;
+    };
+  };
   reader.readAsDataURL(f);
+};
+$('ai-start').oninput = () => {
+  const s = +$('ai-start').value;
+  if (s >= +$('ai-end').value) $('ai-end').value = s;
+  $('ai-start-val').textContent = Math.round(s) + 's';
+};
+$('ai-end').oninput = () => {
+  const e2 = +$('ai-end').value;
+  if (e2 <= +$('ai-start').value) $('ai-start').value = e2;
+  $('ai-end-val').textContent = Math.round(e2) + 's';
+};
+$('ai-preview').onclick = () => {
+  const p = $('ai-player');
+  const start = +$('ai-start').value, end = +$('ai-end').value;
+  p.currentTime = start;
+  p.play();
+  const check = setInterval(() => { if (p.currentTime >= end) { p.pause(); clearInterval(check); } }, 100);
 };
 $('ai-save').onclick = async () => {
   if (!aiDataUrl) return;
-  const dur = Math.round(($('ai-player').duration || 0) * 1000);
-  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'music', source: 'local_audio', material: { audio_ref: aiDataUrl }, fragments: dur ? [{ start_ms: 0, end_ms: dur }] : [], note: $('ai-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
+  const start = Math.round(+$('ai-start').value * 1000), end = Math.round(+$('ai-end').value * 1000);
+  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'music', source: 'local_audio', material: { audio_ref: aiDataUrl }, fragments: end > start ? [{ start_ms: start, end_ms: end }] : [], note: $('ai-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
 };
 $('qm-link').oninput = e => { $('qm-save').disabled = !e.target.value.trim(); };
 $('qm-save').onclick = async () => {
   const link = $('qm-link').value.trim();
   if (!link) return;
+  if (!/^https?:\/\/.+/.test(link)) { toast('链接格式不对，请粘贴以 http/https 开头的链接'); return; }
   const time = $('qm-time').value.trim();
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'music', source: 'qq_music_link', material: { link, title: $('qm-title').value.trim() || null }, fragments: time ? [{ time_point: time }] : [], note: $('qm-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
@@ -364,17 +397,40 @@ $('wx-save').onclick = async () => {
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'text', source: 'wechat_article', material: { article_link: link, title: $('wx-title').value.trim() || null, excerpt }, fragments: [], note: $('wx-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
 };
-let pfDataUrl = null;
+let pfDataUrl = null, pfPdf = null;
 $('pf-pick').onclick = () => $('pf-file').click();
 $('pf-file').onchange = e => {
   const f = e.target.files[0];
   if (!f) return;
+  // 存 data URL 用于保存
   const reader = new FileReader();
   reader.onload = () => { pfDataUrl = reader.result; $('pf-name').textContent = f.name; pfReady(); };
   reader.readAsDataURL(f);
+  // 加载 PDF 用于预览
+  const fr = new FileReader();
+  fr.onload = async () => {
+    try {
+      pfPdf = await pdfjsLib.getDocument({ data: fr.result }).promise;
+      $('pf-preview-page').style.display = 'block';
+    } catch (err) { toast('无法打开这个 PDF，请换一个文件'); }
+  };
+  fr.readAsArrayBuffer(f);
 };
 const pfReady = () => { $('pf-save').disabled = !(pfDataUrl && $('pf-excerpt').value.trim()); };
 $('pf-excerpt').oninput = pfReady;
+$('pf-preview-page').onclick = async () => {
+  if (!pfPdf) return;
+  const pageNum = parseInt($('pf-page').value, 10) || 1;
+  try {
+    const page = await pfPdf.getPage(pageNum);
+    const viewport = page.getViewport({ scale: 1 });
+    const canvas = $('pf-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    canvas.style.display = 'block';
+  } catch (err) { toast('第 ' + pageNum + ' 页不存在'); }
+};
 $('pf-save').onclick = async () => {
   const excerpt = $('pf-excerpt').value.trim();
   if (!pfDataUrl || !excerpt) return;

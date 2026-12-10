@@ -131,6 +131,10 @@ button { font-family: inherit; }
 /* ===== 本地音频 ===== */
 #audio-import.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
 #ai-player { width: 100%; }
+.range-row { display: flex; align-items: center; gap: 10px; }
+.range-row .rl { color: #999; width: 20px; }
+.range-row input[type=range] { flex: 1; }
+.range-row b { color: #fff; font-size: 13px; width: 44px; text-align: right; }
 
 /* ===== QQ音乐 ===== */
 #qq-music.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
@@ -143,6 +147,7 @@ button { font-family: inherit; }
 /* ===== 摘PDF ===== */
 #pdf.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
 #pf-name { color: #999; font-size: 14px; }
+#pf-canvas { max-width: 100%; border-radius: 8px; background: #fff; }
 #pf-excerpt { background: #1a1a1a; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 16px; line-height: 1.6; resize: none; font-family: inherit; min-height: 120px; }
 
 #msg {

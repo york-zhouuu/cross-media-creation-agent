@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>我的灵感库 · 原型</title>
 <link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 </head>
 <body>
 
@@ -61,6 +62,9 @@
   <button id="ai-pick" class="primary-btn">选择音频文件</button>
   <input type="file" id="ai-file" accept="audio/*" style="display:none">
   <audio id="ai-player" controls></audio>
+  <div class="range-row"><span class="rl">起</span><input type="range" id="ai-start" min="0" max="100" value="0"><b id="ai-start-val">0s</b></div>
+  <div class="range-row"><span class="rl">止</span><input type="range" id="ai-end" min="0" max="100" value="0"><b id="ai-end-val">0s</b></div>
+  <button id="ai-preview" class="primary-btn" style="display:none">试听选中片段</button>
   <input id="ai-note" class="note-input" placeholder="补一句点评（可选）">
   <button id="ai-save" class="primary-btn" disabled>收下</button>
 </div>
@@ -95,6 +99,8 @@
   <input type="file" id="pf-file" accept="application/pdf" style="display:none">
   <span id="pf-name" class="pf-name"></span>
   <input id="pf-page" class="note-input" placeholder="页码，如 3（可选）">
+  <button id="pf-preview-page" class="primary-btn" style="display:none">预览该页</button>
+  <canvas id="pf-canvas" style="display:none"></canvas>
   <textarea id="pf-excerpt" placeholder="摘录这页想留的字（扫描页可手动写）"></textarea>
   <button id="pf-save" class="primary-btn" disabled>收下</button>
 </div>
