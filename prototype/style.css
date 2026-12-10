@@ -140,6 +140,11 @@ button { font-family: inherit; }
 #wechat.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
 #wx-excerpt { background: #1a1a1a; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 16px; line-height: 1.6; resize: none; font-family: inherit; min-height: 120px; }
 
+/* ===== 摘PDF ===== */
+#pdf.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
+#pf-name { color: #999; font-size: 14px; }
+#pf-excerpt { background: #1a1a1a; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 16px; line-height: 1.6; resize: none; font-family: inherit; min-height: 120px; }
+
 #msg {
   position: fixed; left: 16px; right: 16px; bottom: 16px;
   background: rgba(0,0,0,.85); color: #fff; padding: 12px 16px; border-radius: 10px;

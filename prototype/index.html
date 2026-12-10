@@ -87,6 +87,18 @@
   <button id="wx-save" class="primary-btn" disabled>收下</button>
 </div>
 
+<!-- 摘 PDF -->
+<div id="pdf" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">摘一段 PDF</h2>
+  <button id="pf-pick" class="primary-btn">选择 PDF 文件</button>
+  <input type="file" id="pf-file" accept="application/pdf" style="display:none">
+  <span id="pf-name" class="pf-name"></span>
+  <input id="pf-page" class="note-input" placeholder="页码，如 3（可选）">
+  <textarea id="pf-excerpt" placeholder="摘录这页想留的字（扫描页可手动写）"></textarea>
+  <button id="pf-save" class="primary-btn" disabled>收下</button>
+</div>
+
 <!-- 看展拍照 -->
 <div id="camera" class="view">
   <video id="preview" autoplay playsinline muted></video>

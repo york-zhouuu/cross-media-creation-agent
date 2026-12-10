@@ -132,6 +132,7 @@ function openDetail(r) {
   $('detail-note').textContent = r.note || '（无）';
 
   let meta = (SOURCE_NAMES[src] || src) + ' · ' + new Date(r.created_at).toLocaleString();
+  if (r.fragments && r.fragments[0] && r.fragments[0].page) meta += ' · 第 ' + r.fragments[0].page + ' 页';
   if (r.occurred_at) meta += ' · 拍摄 ' + new Date(r.occurred_at).toLocaleString();
   $('detail-meta').textContent = meta;
   show('detail');
@@ -163,6 +164,7 @@ function openSource(key) {
   else if (key === 'local_audio') { $('ai-player').style.display = 'none'; $('ai-player').removeAttribute('src'); $('ai-note').value = ''; $('ai-save').disabled = true; show('audio-import'); }
   else if (key === 'qq_music_link') { $('qm-link').value = ''; $('qm-title').value = ''; $('qm-time').value = ''; $('qm-note').value = ''; $('qm-save').disabled = true; show('qq-music'); }
   else if (key === 'wechat_article') { $('wx-link').value = ''; $('wx-title').value = ''; $('wx-excerpt').value = ''; $('wx-note').value = ''; $('wx-save').disabled = true; show('wechat'); }
+  else if (key === 'pdf_excerpt') { pfDataUrl = null; $('pf-name').textContent = ''; $('pf-page').value = ''; $('pf-excerpt').value = ''; $('pf-save').disabled = true; show('pdf'); }
   else toast('「' + (SOURCE_NAMES[key] || key) + '」待实现（M1 后续）');
 }
 
@@ -360,6 +362,24 @@ $('wx-save').onclick = async () => {
   const excerpt = $('wx-excerpt').value.trim();
   if (!link || !excerpt) return;
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'text', source: 'wechat_article', material: { article_link: link, title: $('wx-title').value.trim() || null, excerpt }, fragments: [], note: $('wx-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
+  renderList(); show('home');
+};
+let pfDataUrl = null;
+$('pf-pick').onclick = () => $('pf-file').click();
+$('pf-file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => { pfDataUrl = reader.result; $('pf-name').textContent = f.name; pfReady(); };
+  reader.readAsDataURL(f);
+};
+const pfReady = () => { $('pf-save').disabled = !(pfDataUrl && $('pf-excerpt').value.trim()); };
+$('pf-excerpt').oninput = pfReady;
+$('pf-save').onclick = async () => {
+  const excerpt = $('pf-excerpt').value.trim();
+  if (!pfDataUrl || !excerpt) return;
+  const page = parseInt($('pf-page').value, 10);
+  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'text', source: 'pdf_excerpt', material: { pdf_ref: pfDataUrl, excerpt }, fragments: (page && page > 0) ? [{ page }] : [], note: '', created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
 };
 
