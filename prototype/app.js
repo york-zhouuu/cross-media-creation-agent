@@ -104,7 +104,7 @@ function openDetail(r) {
   $('detail-photo').style.display = showPhoto ? 'block' : 'none';
   $('detail-text').style.display = (isText || isLink) ? 'block' : 'none';
   if (isText) $('detail-text').textContent = m.text;
-  else if (isLink) $('detail-text').textContent = m.title || m.excerpt || SOURCE_NAMES[src];
+  else if (isLink) $('detail-text').textContent = m.excerpt || m.title || SOURCE_NAMES[src];
   else if (showPhoto) $('detail-photo').src = (m.photo_ref || m.screenshot_ref) || '';
 
   // 出处链接
@@ -162,6 +162,7 @@ function openSource(key) {
   else if (key === 'online_screenshot') { $('ss-preview').style.display = 'none'; $('ss-preview').removeAttribute('src'); $('ss-link').value = ''; $('ss-note').value = ''; $('ss-save').disabled = true; show('screenshot'); }
   else if (key === 'local_audio') { $('ai-player').style.display = 'none'; $('ai-player').removeAttribute('src'); $('ai-note').value = ''; $('ai-save').disabled = true; show('audio-import'); }
   else if (key === 'qq_music_link') { $('qm-link').value = ''; $('qm-title').value = ''; $('qm-time').value = ''; $('qm-note').value = ''; $('qm-save').disabled = true; show('qq-music'); }
+  else if (key === 'wechat_article') { $('wx-link').value = ''; $('wx-title').value = ''; $('wx-excerpt').value = ''; $('wx-note').value = ''; $('wx-save').disabled = true; show('wechat'); }
   else toast('「' + (SOURCE_NAMES[key] || key) + '」待实现（M1 后续）');
 }
 
@@ -349,6 +350,16 @@ $('qm-save').onclick = async () => {
   if (!link) return;
   const time = $('qm-time').value.trim();
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'music', source: 'qq_music_link', material: { link, title: $('qm-title').value.trim() || null }, fragments: time ? [{ time_point: time }] : [], note: $('qm-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
+  renderList(); show('home');
+};
+const wxReady = () => { $('wx-save').disabled = !($('wx-link').value.trim() && $('wx-excerpt').value.trim()); };
+$('wx-link').oninput = wxReady;
+$('wx-excerpt').oninput = wxReady;
+$('wx-save').onclick = async () => {
+  const link = $('wx-link').value.trim();
+  const excerpt = $('wx-excerpt').value.trim();
+  if (!link || !excerpt) return;
+  await saveInspiration({ inspiration_id: newId(), version: 1, type: 'text', source: 'wechat_article', material: { article_link: link, title: $('wx-title').value.trim() || null, excerpt }, fragments: [], note: $('wx-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
 };
 
