@@ -8,8 +8,9 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdel
 
 // ===== 存储层（IndexedDB，任务 1.10）=====
 const DB_NAME = 'inspiration-library';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = 'inspirations';
+const DRAFT_STORE = 'drafts';
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -17,6 +18,7 @@ function openDB() {
     req.onupgradeneeded = e => {
       const db = e.target.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'inspiration_id' });
+      if (!db.objectStoreNames.contains(DRAFT_STORE)) db.createObjectStore(DRAFT_STORE, { keyPath: 'draft_id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -56,6 +58,21 @@ async function listInspirations() {
   });
 }
 function newId() { return 'insp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+function newDraftId() { return 'draft_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+async function saveDraft(record) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DRAFT_STORE, 'readwrite');
+    tx.objectStore(DRAFT_STORE).put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function createDraft(intent, sourceInsp) {
+  const draft = { draft_id: newDraftId(), intent: intent || '', source_inspiration_id: sourceInsp ? sourceInsp.inspiration_id : null, created_at: new Date().toISOString() };
+  await saveDraft(draft);
+  return draft;
+}
 
 // ===== 七个入口（任务 1.3 骨架）=====
 const SOURCES = {
@@ -88,6 +105,7 @@ function extractSongName(v) {
   return '';
 }
 let currentQuery = '';
+let currentInsp = null;
 function matchInspiration(r, query) {
   const q = query.trim().toLowerCase();
   if (!q) return { hit: true, clues: [] };
@@ -149,6 +167,7 @@ async function renderList() {
 }
 
 function openDetail(r) {
+  currentInsp = r;
   const src = r.source;
   const m = r.material || {};
   const isText = src === 'write_text';
@@ -206,6 +225,23 @@ function openDetail(r) {
 document.querySelectorAll('.back').forEach(b => b.onclick = () => show(b.dataset.back));
 $('add-btn').onclick = () => show('category');
 $('search').oninput = e => { currentQuery = e.target.value; renderList(); };
+$('create-btn').onclick = () => { $('create-intent').value = ''; $('create-go').disabled = true; show('create'); };
+$('create-intent').oninput = e => { $('create-go').disabled = !e.target.value.trim(); };
+$('create-go').onclick = async () => {
+  const intent = $('create-intent').value.trim();
+  if (!intent) return;
+  await createDraft(intent, null);
+  $('draft-intent').textContent = '想画：' + intent;
+  $('draft-source').textContent = '';
+  show('draft');
+};
+$('detail-create').onclick = async () => {
+  if (!currentInsp) return;
+  await createDraft('', currentInsp);
+  $('draft-intent').textContent = '';
+  $('draft-source').textContent = '从灵感开始：' + itemTitle(currentInsp);
+  show('draft');
+};
 document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
   const type = b.dataset.type;
   const list = SOURCES[type];

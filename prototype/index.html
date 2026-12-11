@@ -11,7 +11,7 @@
 
 <!-- 首页：灵感库列表 -->
 <div id="home" class="view active">
-  <header class="topbar"><h1>我的灵感</h1></header>
+  <header class="topbar"><h1>我的灵感</h1><button id="create-btn" class="top-action">🎨 创作</button></header>
   <input id="search" class="search" placeholder="搜索灵感（试试标签/内容/点评）">
   <div id="inspiration-list"></div>
   <div id="empty" class="empty">还没有灵感<br>点右下角「＋」开始</div>
@@ -144,6 +144,24 @@
   <div class="detail-line" id="detail-note-line"><span class="label">文字点评</span><span id="detail-note" class="val">（无）</span></div>
   <p id="detail-meta"></p>
   <div id="detail-tags"></div>
+  <button id="detail-create" class="primary-btn">用它创作</button>
+</div>
+
+<!-- 开始创作 -->
+<div id="create" class="view">
+  <button class="back" data-back="home">← 返回</button>
+  <h2 class="page-title">开始创作</h2>
+  <textarea id="create-intent" placeholder="想画点什么？写一句，比如：用照片的配色画一张夜路"></textarea>
+  <button id="create-go" class="primary-btn" disabled>创建画稿</button>
+</div>
+
+<!-- 画稿 -->
+<div id="draft" class="view">
+  <button class="back" data-back="home">← 返回</button>
+  <h2 class="page-title">画稿</h2>
+  <p id="draft-intent" class="draft-line"></p>
+  <p id="draft-source" class="draft-line"></p>
+  <p class="draft-note">画布将在后续实现（任务 3.x）</p>
 </div>
 
 <!-- 收下成功 -->

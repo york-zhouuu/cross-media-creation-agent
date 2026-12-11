@@ -12,7 +12,8 @@ body {
 button { font-family: inherit; }
 
 /* ===== 通用 ===== */
-.topbar { padding: 18px 20px 14px; font-size: 22px; font-weight: 600; }
+.topbar { padding: 18px 20px 14px; font-size: 22px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; }
+.top-action { border: none; border-radius: 20px; padding: 8px 16px; font-size: 15px; background: #2563eb; color: #fff; cursor: pointer; }
 .page-title { margin: 10px 20px 20px; font-size: 22px; font-weight: 600; }
 .back {
   position: absolute; top: 16px; left: 12px; z-index: 5;
@@ -151,6 +152,13 @@ button { font-family: inherit; }
 #pf-name { color: #999; font-size: 14px; }
 #pf-canvas { max-width: 100%; border-radius: 8px; background: #fff; }
 #pf-excerpt { background: #1a1a1a; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 16px; line-height: 1.6; resize: none; font-family: inherit; min-height: 120px; }
+
+/* ===== 创作 / 画稿 ===== */
+#create.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
+#create-intent { background: #1a1a1a; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 18px; line-height: 1.6; resize: none; font-family: inherit; min-height: 100px; }
+#draft.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
+.draft-line { color: #eee; font-size: 16px; line-height: 1.6; }
+.draft-note { color: #666; font-size: 13px; }
 
 #msg {
   position: fixed; left: 16px; right: 16px; bottom: 16px;
