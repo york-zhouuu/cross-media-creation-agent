@@ -205,10 +205,80 @@ function renderSuggestion(s) {
 
 async function acceptSuggestion(s) {
   if (!currentDraft.accepted) currentDraft.accepted = [];
-  currentDraft.accepted.push({ inspiration_id: s.insp.inspiration_id, kind: s.kind });
+  currentDraft.accepted.push({ inspiration_id: s.insp.inspiration_id, kind: s.kind, colors: s.colors || null, ref: s.ref || null, text: s.text || null });
   await saveDraft(currentDraft);
-  toast('已接受，画布将在后续实现');
+  toast('已接受');
 }
+
+// ===== 画布（任务 3.1）=====
+let canvasEl, canvasCtx, canvasRef = null, elements = [], currentTool = 'pen', currentColor = '#2563eb', drawing = false, currentStroke = null;
+
+function enterCanvas() {
+  canvasEl = $('draw-canvas');
+  canvasEl.width = canvasEl.clientWidth;
+  canvasEl.height = canvasEl.clientHeight;
+  canvasCtx = canvasEl.getContext('2d');
+  elements = []; currentStroke = null; canvasRef = null;
+  const acc = (currentDraft && currentDraft.accepted) || [];
+  const colors = [];
+  acc.forEach(a => { if (a.colors) a.colors.forEach(c => { if (!colors.includes(c)) colors.push(c); }); if (a.ref && !canvasRef) canvasRef = a.ref; });
+  if (!colors.length) colors.push('#2563eb', '#ef4444', '#16a34a', '#eab308');
+  renderPalette(colors);
+  if (canvasRef) { $('canvas-ref').src = canvasRef; $('canvas-ref').style.display = 'block'; } else { $('canvas-ref').style.display = 'none'; }
+  canvasEl.onpointerdown = e => { drawing = true; e.preventDefault(); startDraw(e); };
+  canvasEl.onpointermove = e => { if (drawing) moveDraw(e); };
+  canvasEl.onpointerup = endDraw;
+  canvasEl.onpointerleave = endDraw;
+  show('canvas-view');
+  redraw();
+}
+
+function renderPalette(colors) {
+  const p = $('palette'); p.innerHTML = '';
+  colors.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'swatch' + (c === currentColor ? ' active' : '');
+    d.style.background = c;
+    d.onclick = () => { currentColor = c; renderPalette(colors); };
+    p.appendChild(d);
+  });
+}
+
+function getPos(e) { const r = canvasEl.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function startDraw(e) {
+  const { x, y } = getPos(e);
+  if (currentTool === 'pen') currentStroke = { type: 'stroke', color: currentColor, points: [x, y] };
+  else if (currentTool === 'circle') { elements.push({ type: 'circle', x, y, r: 40, color: currentColor }); redraw(); }
+  else if (currentTool === 'square') { elements.push({ type: 'rect', x: x - 30, y: y - 30, w: 60, h: 60, color: currentColor }); redraw(); }
+  else if (currentTool === 'line') currentStroke = { type: 'line', x1: x, y1: y, x2: x, y2: y, color: currentColor };
+}
+function moveDraw(e) {
+  if (!drawing) return;
+  const { x, y } = getPos(e);
+  if (currentTool === 'pen' && currentStroke) { currentStroke.points.push(x, y); redraw(); }
+  else if (currentTool === 'line' && currentStroke) { currentStroke.x2 = x; currentStroke.y2 = y; redraw(); }
+}
+function endDraw() { if (currentStroke) { elements.push(currentStroke); currentStroke = null; } redraw(); }
+
+function drawEl(el) {
+  canvasCtx.strokeStyle = el.color; canvasCtx.fillStyle = el.color; canvasCtx.lineWidth = 3;
+  if (el.type === 'stroke') { canvasCtx.beginPath(); el.points.forEach((p, i) => i ? canvasCtx.lineTo(p.x, p.y) : canvasCtx.moveTo(p.x, p.y)); canvasCtx.stroke(); }
+  else if (el.type === 'circle') { canvasCtx.beginPath(); canvasCtx.arc(el.x, el.y, el.r, 0, Math.PI * 2); canvasCtx.stroke(); }
+  else if (el.type === 'rect') canvasCtx.strokeRect(el.x, el.y, el.w, el.h);
+  else if (el.type === 'line') { canvasCtx.beginPath(); canvasCtx.moveTo(el.x1, el.y1); canvasCtx.lineTo(el.x2, el.y2); canvasCtx.stroke(); }
+}
+function redraw() { canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height); elements.forEach(drawEl); if (currentStroke) drawEl(currentStroke); }
+function clearCanvas() { elements = []; currentStroke = null; redraw(); }
+function exportCanvas() { const a = document.createElement('a'); a.href = canvasEl.toDataURL('image/png'); a.download = '画作.png'; a.click(); }
+function setTool(t) { currentTool = t; document.querySelectorAll('#tools .tool').forEach(b => b.classList.remove('active')); $('tool-' + t).classList.add('active'); }
+
+$('enter-canvas').onclick = enterCanvas;
+$('tool-pen').onclick = () => setTool('pen');
+$('tool-circle').onclick = () => setTool('circle');
+$('tool-square').onclick = () => setTool('square');
+$('tool-line').onclick = () => setTool('line');
+$('tool-clear').onclick = clearCanvas;
+$('tool-export').onclick = exportCanvas;
 
 // ===== 七个入口（任务 1.3 骨架）=====
 const SOURCES = {

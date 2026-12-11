@@ -167,6 +167,23 @@
   <button id="draft-recall" class="primary-btn">找灵感</button>
   <div id="draft-candidates"></div>
   <div id="draft-suggestion"></div>
+  <button id="enter-canvas" class="primary-btn">进画布</button>
+</div>
+
+<!-- 画布 -->
+<div id="canvas-view" class="view">
+  <button class="back" data-back="draft">← 返回</button>
+  <img id="canvas-ref" alt="参考图">
+  <canvas id="draw-canvas"></canvas>
+  <div id="palette"></div>
+  <div id="tools">
+    <button id="tool-pen" class="tool active">✏️</button>
+    <button id="tool-circle" class="tool">⭕</button>
+    <button id="tool-square" class="tool">⬜</button>
+    <button id="tool-line" class="tool">📏</button>
+    <button id="tool-clear" class="tool">🗑️</button>
+    <button id="tool-export" class="tool">💾</button>
+  </div>
 </div>
 
 <!-- 收下成功 -->
