@@ -22,6 +22,7 @@ button { font-family: inherit; }
 
 /* ===== 首页 ===== */
 #home.active { display: flex; flex-direction: column; background: #0f0f0f; }
+.search { margin: 0 16px 12px; background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-family: inherit; }
 #inspiration-list { flex: 1; overflow-y: auto; padding: 0 16px; }
 #empty { color: #666; text-align: center; line-height: 1.8; margin-top: 40vh; font-size: 14px; }
 .item {

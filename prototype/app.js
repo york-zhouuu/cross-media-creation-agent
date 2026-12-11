@@ -87,6 +87,23 @@ function extractSongName(v) {
   if (parts.length >= 2) return parts[0].trim();
   return '';
 }
+let currentQuery = '';
+function matchInspiration(r, query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return { hit: true, clues: [] };
+  const clues = [];
+  const checks = [
+    ['标签', (r.tags || []).map(t => t.tag).join(' ')],
+    ['点评', r.note || ''],
+    ['内容', (r.material && (r.material.text || r.material.excerpt || r.material.title)) || ''],
+    ['来源', SOURCE_NAMES[r.source] || ''],
+    ['类型', r.type === 'music' ? '音乐' : r.type === 'text' ? '文字' : '画面'],
+  ];
+  for (const [label, val] of checks) {
+    if (val && val.toLowerCase().includes(q)) clues.push(label);
+  }
+  return { hit: clues.length > 0, clues };
+}
 
 // ===== 首页列表 =====
 async function renderList() {
@@ -96,10 +113,14 @@ async function renderList() {
     if (!r.tags) { r.tags = generateTags(r); await saveInspiration(r); }
   }
   list.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const q = currentQuery;
+  const filtered = q.trim() ? list.filter(r => matchInspiration(r, q).hit) : list;
   const wrap = $('inspiration-list');
   wrap.innerHTML = '';
-  $('empty').style.display = list.length ? 'none' : 'block';
-  list.forEach(r => {
+  const empty = $('empty');
+  empty.style.display = filtered.length ? 'none' : 'block';
+  empty.innerHTML = q.trim() ? '没找到相关灵感<br>换个词试试' : '还没有灵感<br>点右下角「＋」开始';
+  filtered.forEach(r => {
     const div = document.createElement('div');
     div.className = 'item';
     const thumb = document.createElement('div');
@@ -117,7 +138,9 @@ async function renderList() {
     const sub = document.createElement('div');
     sub.className = 'item-sub';
     const hasAudio = r.material && r.material.audio_ref;
-    sub.textContent = (SOURCE_NAMES[r.source] || r.source) + (hasAudio ? ' · 🎤 语音' : '') + ' · ' + new Date(r.created_at).toLocaleString();
+    const m = matchInspiration(r, q);
+    const clueStr = q.trim() && m.clues.length ? ' · 命中：' + m.clues.join('/') : '';
+    sub.textContent = (SOURCE_NAMES[r.source] || r.source) + (hasAudio ? ' · 🎤 语音' : '') + clueStr + ' · ' + new Date(r.created_at).toLocaleString();
     body.appendChild(title); body.appendChild(sub);
     div.appendChild(thumb); div.appendChild(body);
     div.onclick = () => openDetail(r);
@@ -182,6 +205,7 @@ function openDetail(r) {
 // ===== 导航 =====
 document.querySelectorAll('.back').forEach(b => b.onclick = () => show(b.dataset.back));
 $('add-btn').onclick = () => show('category');
+$('search').oninput = e => { currentQuery = e.target.value; renderList(); };
 document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
   const type = b.dataset.type;
   const list = SOURCES[type];
