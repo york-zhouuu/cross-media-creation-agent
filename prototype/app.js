@@ -74,10 +74,18 @@ const SOURCES = {
   ],
 };
 const SOURCE_NAMES = { exhibition_photo: '看展拍照', online_screenshot: '线上截图', local_audio: '本地音频', qq_music_link: 'QQ 音乐链接', write_text: '写一句', pdf_excerpt: 'PDF 摘录', wechat_article: '公众号摘录' };
+function itemTitle(r) {
+  const m = r.material || {};
+  return m.text || m.excerpt || m.title || r.note || SOURCE_NAMES[r.source] || r.source;
+}
 
 // ===== 首页列表 =====
 async function renderList() {
   const list = await listInspirations();
+  // 迁移：给没有标签的旧条目补生成标签
+  for (const r of list) {
+    if (!r.tags) { r.tags = generateTags(r); await saveInspiration(r); }
+  }
   list.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   const wrap = $('inspiration-list');
   wrap.innerHTML = '';
@@ -96,11 +104,11 @@ async function renderList() {
     body.className = 'item-body';
     const title = document.createElement('div');
     title.className = 'item-title';
-    title.textContent = (r.note || '') + (SOURCE_NAMES[r.source] || r.source);
+    title.textContent = itemTitle(r);
     const sub = document.createElement('div');
     sub.className = 'item-sub';
     const hasAudio = r.material && r.material.audio_ref;
-    sub.textContent = (hasAudio ? '🎤 有语音 · ' : '') + new Date(r.created_at).toLocaleString();
+    sub.textContent = (SOURCE_NAMES[r.source] || r.source) + (hasAudio ? ' · 🎤 语音' : '') + ' · ' + new Date(r.created_at).toLocaleString();
     body.appendChild(title); body.appendChild(sub);
     div.appendChild(thumb); div.appendChild(body);
     div.onclick = () => openDetail(r);
