@@ -78,6 +78,15 @@ function itemTitle(r) {
   const m = r.material || {};
   return m.text || m.excerpt || m.title || r.note || SOURCE_NAMES[r.source] || r.source;
 }
+function extractSongName(v) {
+  const a = v.match(/《([^》]+)》/);
+  if (a) return a[1].trim();
+  const urlIdx = v.search(/https?:\/\//);
+  const beforeUrl = urlIdx >= 0 ? v.slice(0, urlIdx) : v;
+  const parts = beforeUrl.split(/[-–—]/);
+  if (parts.length >= 2) return parts[0].trim();
+  return '';
+}
 
 // ===== 首页列表 =====
 async function renderList() {
@@ -409,7 +418,14 @@ $('ai-save').onclick = async () => {
   await saveInspiration({ inspiration_id: newId(), version: 1, type: 'music', source: 'local_audio', material: { audio_ref: aiDataUrl }, fragments: end > start ? [{ start_ms: start, end_ms: end }] : [], note: $('ai-note').value.trim(), created_at: new Date().toISOString(), occurred_at: null, location: null });
   renderList(); show('home');
 };
-$('qm-link').oninput = e => { $('qm-save').disabled = !e.target.value.trim(); };
+$('qm-link').oninput = e => {
+  const v = e.target.value;
+  $('qm-save').disabled = !v.trim();
+  if (!$('qm-title').value.trim()) {
+    const name = extractSongName(v);
+    if (name) $('qm-title').value = name;
+  }
+};
 $('qm-save').onclick = async () => {
   const link = $('qm-link').value.trim();
   if (!link) return;
