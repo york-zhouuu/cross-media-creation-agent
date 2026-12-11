@@ -68,6 +68,14 @@ async function saveDraft(record) {
     tx.onerror = () => reject(tx.error);
   });
 }
+async function listDrafts() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(DRAFT_STORE, 'readonly').objectStore(DRAFT_STORE).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
 async function createDraft(intent, sourceInsp) {
   const draft = { draft_id: newDraftId(), intent: intent || '', source_inspiration_id: sourceInsp ? sourceInsp.inspiration_id : null, created_at: new Date().toISOString() };
   await saveDraft(draft);
@@ -218,7 +226,8 @@ function enterCanvas() {
   canvasEl.width = canvasEl.clientWidth;
   canvasEl.height = canvasEl.clientHeight;
   canvasCtx = canvasEl.getContext('2d');
-  elements = []; currentStroke = null; canvasRef = null;
+  elements = (currentDraft && currentDraft.elements) || [];
+  currentStroke = null; canvasRef = null;
   const acc = (currentDraft && currentDraft.accepted) || [];
   const colors = [];
   acc.forEach(a => { if (a.colors) a.colors.forEach(c => { if (!colors.includes(c)) colors.push(c); }); if (a.ref && !canvasRef) canvasRef = a.ref; });
@@ -279,6 +288,40 @@ $('tool-square').onclick = () => setTool('square');
 $('tool-line').onclick = () => setTool('line');
 $('tool-clear').onclick = clearCanvas;
 $('tool-export').onclick = exportCanvas;
+
+function saveCanvas() {
+  if (!currentDraft) return;
+  currentDraft.elements = elements;
+  saveDraft(currentDraft);
+  toast('已保存画稿');
+}
+
+async function renderDrafts() {
+  const list = await listDrafts();
+  list.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const wrap = $('draft-list');
+  wrap.innerHTML = '';
+  if (!list.length) { wrap.innerHTML = '<div class="empty">还没有画稿</div>'; return; }
+  list.forEach(d => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    const body = document.createElement('div');
+    body.className = 'item-body';
+    const title = document.createElement('div');
+    title.className = 'item-title';
+    title.textContent = d.intent || '（从灵感开始）';
+    const sub = document.createElement('div');
+    sub.className = 'item-sub';
+    sub.textContent = new Date(d.created_at).toLocaleString();
+    body.appendChild(title); body.appendChild(sub);
+    div.appendChild(body);
+    div.onclick = () => showDraftPage(d);
+    wrap.appendChild(div);
+  });
+}
+
+$('tool-save').onclick = saveCanvas;
+$('drafts-btn').onclick = () => { renderDrafts(); show('drafts'); };
 
 // ===== 七个入口（任务 1.3 骨架）=====
 const SOURCES = {

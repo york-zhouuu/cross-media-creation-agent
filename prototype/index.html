@@ -11,7 +11,7 @@
 
 <!-- 首页：灵感库列表 -->
 <div id="home" class="view active">
-  <header class="topbar"><h1>我的灵感</h1></header>
+  <header class="topbar"><h1>我的灵感</h1><button id="drafts-btn" class="top-action">📁 画稿</button></header>
   <input id="search" class="search" placeholder="搜索灵感（试试标签/内容/点评）">
   <div id="inspiration-list"></div>
   <div id="empty" class="empty">还没有灵感<br>点下面「添加灵感」开始</div>
@@ -182,8 +182,16 @@
     <button id="tool-square" class="tool">⬜</button>
     <button id="tool-line" class="tool">📏</button>
     <button id="tool-clear" class="tool">🗑️</button>
-    <button id="tool-export" class="tool">💾</button>
+    <button id="tool-save" class="tool">💾</button>
+    <button id="tool-export" class="tool">📤</button>
   </div>
+</div>
+
+<!-- 画稿列表 -->
+<div id="drafts" class="view">
+  <button class="back" data-back="home">← 返回</button>
+  <h2 class="page-title">我的画稿</h2>
+  <div id="draft-list"></div>
 </div>
 
 <!-- 收下成功 -->
