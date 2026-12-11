@@ -1,0 +1,151 @@
+{
+  "samples": [
+    {
+      "source": "local_audio",
+      "inspiration": {
+        "inspiration_id": "insp_001",
+        "version": 1,
+        "type": "music",
+        "source": "local_audio",
+        "material": { "audio_ref": "audio/drums.m4a" },
+        "fragments": [{ "start_ms": 0, "end_ms": 15000 }],
+        "note": "最后几个鼓点挨得很近",
+        "created_at": "2026-12-08T10:00:00+08:00",
+        "occurred_at": null,
+        "location": null
+      },
+      "tags": [
+        { "tag": "鼓点节奏", "basis": "来自音频" },
+        { "tag": "先疏后密", "basis": "孩子点评" }
+      ],
+      "query": "帮我找一段有节奏感的声音",
+      "expected_hit": "insp_001"
+    },
+    {
+      "source": "qq_music_link",
+      "inspiration": {
+        "inspiration_id": "insp_002",
+        "version": 1,
+        "type": "music",
+        "source": "qq_music_link",
+        "material": { "link": "https://y.qq.com/n/ryqq/songDetail/xxxx", "title": "雨点" },
+        "fragments": [{ "time_ms": 38000 }],
+        "note": "0:38 听起来像雨点",
+        "created_at": "2026-12-08T10:05:00+08:00",
+        "occurred_at": null,
+        "location": null
+      },
+      "tags": [
+        { "tag": "雨点", "basis": "孩子点评" },
+        { "tag": "0:38", "basis": "时间点" }
+      ],
+      "query": "听起来像雨点的歌",
+      "expected_hit": "insp_002"
+    },
+    {
+      "source": "write_text",
+      "inspiration": {
+        "inspiration_id": "insp_003",
+        "version": 1,
+        "type": "text",
+        "source": "write_text",
+        "material": { "text": "雨点像在给夜路打拍子" },
+        "fragments": [],
+        "note": "",
+        "created_at": "2026-12-08T10:10:00+08:00",
+        "occurred_at": null,
+        "location": null
+      },
+      "tags": [
+        { "tag": "夜路", "basis": "原文" },
+        { "tag": "打拍子", "basis": "原文" }
+      ],
+      "query": "给夜路打拍子",
+      "expected_hit": "insp_003"
+    },
+    {
+      "source": "pdf_excerpt",
+      "inspiration": {
+        "inspiration_id": "insp_004",
+        "version": 1,
+        "type": "text",
+        "source": "pdf_excerpt",
+        "material": { "pdf_ref": "docs/绘本.pdf", "excerpt": "窗边的光落在旧书上" },
+        "fragments": [{ "page": 3 }],
+        "note": "",
+        "created_at": "2026-12-08T10:15:00+08:00",
+        "occurred_at": null,
+        "location": null
+      },
+      "tags": [
+        { "tag": "窗边", "basis": "摘录" },
+        { "tag": "旧书", "basis": "摘录" }
+      ],
+      "query": "窗边有关的句子",
+      "expected_hit": "insp_004"
+    },
+    {
+      "source": "wechat_article",
+      "inspiration": {
+        "inspiration_id": "insp_005",
+        "version": 1,
+        "type": "text",
+        "source": "wechat_article",
+        "material": { "article_link": "https://mp.weixin.qq.com/s/xxxx", "title": "夜行的城市", "excerpt": "路灯把影子拉得很长" },
+        "fragments": [],
+        "note": "让我想起回家的路",
+        "created_at": "2026-12-08T10:20:00+08:00",
+        "occurred_at": null,
+        "location": null
+      },
+      "tags": [
+        { "tag": "路灯", "basis": "摘录" },
+        { "tag": "回家的路", "basis": "孩子感想" }
+      ],
+      "query": "回家的路的画面",
+      "expected_hit": "insp_005"
+    },
+    {
+      "source": "exhibition_photo",
+      "inspiration": {
+        "inspiration_id": "insp_006",
+        "version": 1,
+        "type": "image",
+        "source": "exhibition_photo",
+        "material": { "photo_ref": "photos/night_train.jpg", "audio_ref": "audio/on_site.m4a" },
+        "fragments": [{ "shutter_pos_ms": 3000 }],
+        "note": "车一开，窗上的光往后跑",
+        "created_at": "2026-12-08T10:25:00+08:00",
+        "occurred_at": "2026-12-07T15:00:00+08:00",
+        "location": "美术馆二楼"
+      },
+      "tags": [
+        { "tag": "玻璃上的移动感", "basis": "画面与点评" },
+        { "tag": "夜车", "basis": "点评" }
+      ],
+      "query": "有移动感的静止画面",
+      "expected_hit": "insp_006"
+    },
+    {
+      "source": "online_screenshot",
+      "inspiration": {
+        "inspiration_id": "insp_007",
+        "version": 1,
+        "type": "image",
+        "source": "online_screenshot",
+        "material": { "screenshot_ref": "photos/bilibili.jpg", "source_link": "https://www.bilibili.com/video/BVxxxx" },
+        "fragments": [{ "time_point": "12:30" }],
+        "note": "",
+        "created_at": "2026-12-08T10:30:00+08:00",
+        "occurred_at": null,
+        "location": null
+      },
+      "tags": [
+        { "tag": "蓝紫配色", "basis": "画面" },
+        { "tag": "夜景", "basis": "画面" }
+      ],
+      "query": "蓝紫色的夜景",
+      "expected_hit": "insp_007"
+    }
+  ]
+}

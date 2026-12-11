@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>我的灵感库 · 原型</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+</head>
+<body>
+
+<!-- 首页：灵感库列表 -->
+<div id="home" class="view active">
+  <header class="topbar"><h1>我的灵感</h1></header>
+  <div id="inspiration-list"></div>
+  <div id="empty" class="empty">还没有灵感<br>点右下角「＋」开始</div>
+  <button id="add-btn" class="fab" title="添加灵感">＋</button>
+</div>
+
+<!-- 选类别 -->
+<div id="category" class="view">
+  <button class="back" data-back="home">← 返回</button>
+  <h2 class="page-title">添加灵感</h2>
+  <div class="big-btns">
+    <button class="cat" data-type="music"><span>🎵</span>音乐</button>
+    <button class="cat" data-type="text"><span>✏️</span>文字</button>
+    <button class="cat" data-type="image"><span>🖼️</span>画面</button>
+  </div>
+</div>
+
+<!-- 选入口 -->
+<div id="source" class="view">
+  <button class="back" data-back="category">← 返回</button>
+  <h2 class="page-title" id="source-title">选择入口</h2>
+  <div id="source-list"></div>
+</div>
+
+<!-- 写一句 -->
+<div id="write" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">写一句</h2>
+  <textarea id="write-text" placeholder="写下你此刻的想法…"></textarea>
+  <button id="write-save" class="primary-btn" disabled>收下</button>
+</div>
+
+<!-- 线上截图 -->
+<div id="screenshot" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">线上截图</h2>
+  <img id="ss-preview" alt="截图预览">
+  <button id="ss-pick" class="primary-btn">从相册选图</button>
+  <input type="file" id="ss-file" accept="image/*" style="display:none">
+  <input id="ss-link" class="note-input" placeholder="视频/文章链接（可选）">
+  <input id="ss-note" class="note-input" placeholder="补一句点评（可选）">
+  <button id="ss-save" class="primary-btn" disabled>收下</button>
+</div>
+
+<!-- 本地音频 -->
+<div id="audio-import" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">本地音频</h2>
+  <button id="ai-pick" class="primary-btn">选择音频文件</button>
+  <input type="file" id="ai-file" accept="audio/*" style="display:none">
+  <audio id="ai-player" controls></audio>
+  <div class="range-row"><span class="rl">起</span><input type="range" id="ai-start" min="0" max="100" value="0"><b id="ai-start-val">0s</b></div>
+  <div class="range-row"><span class="rl">止</span><input type="range" id="ai-end" min="0" max="100" value="0"><b id="ai-end-val">0s</b></div>
+  <button id="ai-preview" class="primary-btn" style="display:none">试听选中片段</button>
+  <input id="ai-note" class="note-input" placeholder="补一句点评（可选）">
+  <button id="ai-save" class="primary-btn" disabled>收下</button>
+</div>
+
+<!-- QQ音乐链接 -->
+<div id="qq-music" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">QQ 音乐链接</h2>
+  <input id="qm-link" class="note-input" placeholder="粘贴 QQ 音乐分享链接（含歌名可自动识别）">
+  <input id="qm-title" class="note-input" placeholder="曲名（可选）">
+  <input id="qm-time" class="note-input" placeholder="喜欢的时间点，如 0:38（可选）">
+  <input id="qm-note" class="note-input" placeholder="听感（可选）">
+  <button id="qm-save" class="primary-btn" disabled>收下</button>
+</div>
+
+<!-- 摘公众号文章 -->
+<div id="wechat" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">摘公众号文章</h2>
+  <input id="wx-link" class="note-input" placeholder="粘贴文章链接">
+  <input id="wx-title" class="note-input" placeholder="文章标题（可选）">
+  <textarea id="wx-excerpt" placeholder="粘贴/输入想留下的一段"></textarea>
+  <input id="wx-note" class="note-input" placeholder="你的感想（可选）">
+  <button id="wx-save" class="primary-btn" disabled>收下</button>
+</div>
+
+<!-- 摘 PDF -->
+<div id="pdf" class="view">
+  <button class="back" data-back="source">← 返回</button>
+  <h2 class="page-title">摘一段 PDF</h2>
+  <button id="pf-pick" class="primary-btn">选择 PDF 文件</button>
+  <input type="file" id="pf-file" accept="application/pdf" style="display:none">
+  <span id="pf-name" class="pf-name"></span>
+  <input id="pf-page" class="note-input" placeholder="页码，如 3（可选）">
+  <button id="pf-preview-page" class="primary-btn" style="display:none">预览该页</button>
+  <canvas id="pf-canvas" style="display:none"></canvas>
+  <textarea id="pf-excerpt" placeholder="摘录这页想留的字（扫描页可手动写）"></textarea>
+  <button id="pf-save" class="primary-btn" disabled>收下</button>
+</div>
+
+<!-- 看展拍照 -->
+<div id="camera" class="view">
+  <video id="preview" autoplay playsinline muted></video>
+  <div id="flash"></div>
+  <div id="thumb"></div>
+  <div id="rec-status"><div id="waveform"></div><span id="timer">0:00</span></div>
+  <div id="hint">点这里可以边说边拍</div>
+  <button class="back camera-back" data-back="home">←</button>
+  <div id="toolbar">
+    <button class="round-btn" id="mic" title="说一句">🎤</button>
+    <button id="shutter"></button>
+    <button id="done">完成</button>
+  </div>
+</div>
+
+<!-- 确认页 -->
+<div id="confirm" class="view">
+  <img id="photo" alt="照片">
+  <audio id="audio" controls></audio>
+  <input id="note-input" class="note-input" placeholder="补一句点评（可选）">
+  <div id="confirm-btns">
+    <button id="retake">重来</button>
+    <button id="append">补录一句</button>
+    <button id="save">收下</button>
+  </div>
+</div>
+
+<!-- 详情 -->
+<div id="detail" class="view">
+  <button class="back" data-back="home">← 返回</button>
+  <img id="detail-photo" alt="照片">
+  <div id="detail-text" class="detail-text" style="display:none"></div>
+  <a id="detail-link" href="#" target="_blank" rel="noopener" class="detail-link" style="display:none">打开出处</a>
+  <div class="detail-line" id="detail-audio-line"><span class="label" id="audio-label">🎤 现场语音</span><span id="detail-audio-none" class="val">无</span></div>
+  <audio id="detail-audio" controls style="display:none"></audio>
+  <div class="detail-line" id="detail-note-line"><span class="label">文字点评</span><span id="detail-note" class="val">（无）</span></div>
+  <p id="detail-meta"></p>
+  <div id="detail-tags"></div>
+</div>
+
+<!-- 收下成功 -->
+<div id="saved" class="view">
+  <div id="saved-check">✓</div>
+  <p id="saved-title">已收下</p>
+  <p id="saved-sub">已存为一条灵感</p>
+  <div id="saved-btns">
+    <button id="again">再拍一张</button>
+    <button id="back-home">回到灵感库</button>
+  </div>
+</div>
+
+<div id="msg"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

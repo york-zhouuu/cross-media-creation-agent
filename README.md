@@ -8,6 +8,7 @@
 
 > 我是第一次在这个项目里协作。请先读 `AGENTS.md` 和协作写作手册，检查我的环境。用中文带我一步一步写 OpenSpec，再教我怎么开分支、提交和推送。
 
+- [项目指南](docs/project-guide.md)
 - [Agent 的启动说明](AGENTS.md)
 - [当前项目提案](openspec/changes/add-cross-media-creation-prototype/proposal.md)
 - [当前设计](openspec/changes/add-cross-media-creation-prototype/design.md)
