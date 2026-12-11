@@ -34,11 +34,9 @@ button { font-family: inherit; }
 .item-body { flex: 1; min-width: 0; }
 .item-title { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-sub { font-size: 12px; color: #999; margin-top: 4px; }
-.fab {
-  position: absolute; right: 22px; bottom: 28px; width: 60px; height: 60px;
-  border-radius: 50%; border: none; font-size: 34px; line-height: 1;
-  background: #2563eb; color: #fff; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.4);
-}
+.home-actions { display: flex; gap: 12px; padding: 14px 16px 22px; }
+.home-btn { flex: 1; border: none; border-radius: 14px; padding: 15px; font-size: 16px; cursor: pointer; background: #2563eb; color: #fff; }
+.home-btn.create { background: #16a34a; }
 
 /* ===== 选类别 / 选入口 ===== */
 #category.active, #source.active { display: flex; flex-direction: column; background: #0f0f0f; }
