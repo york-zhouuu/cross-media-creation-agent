@@ -22,7 +22,23 @@ function openDB() {
     req.onerror = () => reject(req.error);
   });
 }
+// 标签生产（任务 1.11）：规则版，输出 { tag, basis }。以后接 LLM 只替换这个函数内部。
+function generateTags(r) {
+  const tags = [];
+  const typeName = r.type === 'music' ? '音乐' : r.type === 'text' ? '文字' : '画面';
+  tags.push({ tag: typeName, basis: '类型' });
+  const m = r.material || {};
+  const text = (m.text || m.excerpt || '').trim();
+  if (text) {
+    const words = text.split(/[\s,，。.!！?？;；:：、/\\]+/).filter(w => w.length >= 2);
+    const picked = words.length ? words.slice(0, 3) : [text.slice(0, 12)];
+    picked.forEach(w => tags.push({ tag: w, basis: '原文' }));
+  }
+  if (r.note && r.note.trim()) tags.push({ tag: r.note.trim().slice(0, 20), basis: '点评' });
+  return tags;
+}
 async function saveInspiration(record) {
+  if (!record.tags) record.tags = generateTags(record);
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
@@ -136,6 +152,13 @@ function openDetail(r) {
   if (r.fragments && r.fragments[0] && r.fragments[0].page) meta += ' · 第 ' + r.fragments[0].page + ' 页';
   if (r.occurred_at) meta += ' · 拍摄 ' + new Date(r.occurred_at).toLocaleString();
   $('detail-meta').textContent = meta;
+  const tagEl = $('detail-tags');
+  if (r.tags && r.tags.length) {
+    tagEl.textContent = r.tags.map(t => '#' + t.tag).join('  ');
+    tagEl.style.display = 'block';
+  } else {
+    tagEl.style.display = 'none';
+  }
   show('detail');
 }
 

@@ -139,6 +139,7 @@ button { font-family: inherit; }
 /* ===== QQ音乐 ===== */
 #qq-music.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
 .detail-link { color: #60a5fa; text-decoration: none; font-size: 15px; }
+#detail-tags { color: #60a5fa; font-size: 14px; text-align: center; margin-top: 4px; line-height: 1.6; }
 
 /* ===== 摘公众号 ===== */
 #wechat.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
