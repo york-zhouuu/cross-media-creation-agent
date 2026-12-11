@@ -74,6 +74,142 @@ async function createDraft(intent, sourceInsp) {
   return draft;
 }
 
+// ===== 创作链：召回 → 取用 → 建议（任务 2.2 / 2.3）=====
+let currentDraft = null;
+function typeIcon(r) { return r.type === 'music' ? '🎵' : r.type === 'text' ? '📝' : '🖼️'; }
+
+async function showDraftPage(draft) {
+  currentDraft = draft;
+  $('draft-intent').textContent = draft.intent ? '想画：' + draft.intent : '';
+  if (draft.source_inspiration_id) {
+    const list = await listInspirations();
+    const src = list.find(r => r.inspiration_id === draft.source_inspiration_id);
+    $('draft-source').textContent = '从灵感开始：' + (src ? itemTitle(src) : '');
+  } else {
+    $('draft-source').textContent = '';
+  }
+  $('draft-candidates').innerHTML = '';
+  $('draft-suggestion').innerHTML = '';
+  show('draft');
+}
+
+async function recallForDraft() {
+  const list = await listInspirations();
+  let q = currentDraft.intent || '';
+  if (currentDraft.source_inspiration_id) {
+    const src = list.find(r => r.inspiration_id === currentDraft.source_inspiration_id);
+    if (src) q = q || (itemTitle(src) + ' ' + (src.tags || []).map(t => t.tag).join(' '));
+  }
+  let candidates;
+  if (q.trim()) {
+    candidates = list.filter(r => matchInspiration(r, q).hit);
+    candidates.sort((a, b) => matchInspiration(b, q).clues.length - matchInspiration(a, q).clues.length);
+  } else {
+    candidates = list;
+  }
+  renderCandidates(candidates);
+}
+
+function renderCandidates(candidates) {
+  const wrap = $('draft-candidates');
+  wrap.innerHTML = '';
+  if (!candidates.length) { wrap.innerHTML = '<div class="draft-note">没有找到相关灵感，先去添加几条吧</div>'; return; }
+  candidates.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'cat';
+    const span = document.createElement('span');
+    span.textContent = typeIcon(r);
+    btn.appendChild(span);
+    btn.appendChild(document.createTextNode(itemTitle(r)));
+    btn.onclick = () => pickCandidate(r);
+    wrap.appendChild(btn);
+  });
+}
+
+async function pickCandidate(r) {
+  const s = await generateSuggestion(r);
+  renderSuggestion(s);
+}
+
+async function generateSuggestion(r) {
+  const m = r.material || {};
+  if (r.type === 'image') {
+    const ref = m.photo_ref || m.screenshot_ref;
+    const colors = ref ? await extractColors(ref) : [];
+    return { insp: r, kind: '配色', reason: '这张图的配色可以用进你的画', colors, ref };
+  }
+  if (r.type === 'music') {
+    return { insp: r, kind: '间距', reason: '这段声音的节奏可以变成一排图形的间距', spacing: '（间距将在画布实现）' };
+  }
+  return { insp: r, kind: '提示', reason: '这句可以放在画布旁作灵感提示', text: m.text || m.excerpt || '' };
+}
+
+function extractColors(dataUrl, count = 4) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const w = 40, h = 40; c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const colors = [];
+      for (let i = 0; i < d.length; i += 4 * 20) {
+        const hex = '#' + [d[i], d[i+1], d[i+2]].map(x => x.toString(16).padStart(2, '0')).join('');
+        if (!colors.includes(hex)) colors.push(hex);
+        if (colors.length >= count) break;
+      }
+      resolve(colors);
+    };
+    img.onerror = () => resolve([]);
+    img.src = dataUrl;
+  });
+}
+
+function renderSuggestion(s) {
+  const wrap = $('draft-suggestion');
+  wrap.innerHTML = '';
+  const info = document.createElement('div');
+  info.className = 'sugg-info';
+  info.textContent = '建议（' + s.kind + '）' + s.reason + ' · 来自「' + itemTitle(s.insp) + '」';
+  wrap.appendChild(info);
+  if (s.colors && s.colors.length) {
+    const sw = document.createElement('div');
+    sw.className = 'swatches';
+    s.colors.forEach(c => { const d = document.createElement('div'); d.className = 'swatch'; d.style.background = c; sw.appendChild(d); });
+    wrap.appendChild(sw);
+  }
+  if (s.text) {
+    const t = document.createElement('div');
+    t.className = 'sugg-text';
+    t.textContent = '“' + s.text + '”';
+    wrap.appendChild(t);
+  }
+  if (s.spacing) {
+    const t = document.createElement('div');
+    t.className = 'sugg-text';
+    t.textContent = s.spacing;
+    wrap.appendChild(t);
+  }
+  const btns = document.createElement('div');
+  btns.className = 'sugg-btns';
+  const accept = document.createElement('button');
+  accept.className = 'home-btn'; accept.textContent = '接受';
+  accept.onclick = () => acceptSuggestion(s);
+  const swap = document.createElement('button');
+  swap.className = 'home-btn create'; swap.textContent = '换一个';
+  swap.onclick = recallForDraft;
+  btns.appendChild(accept); btns.appendChild(swap);
+  wrap.appendChild(btns);
+}
+
+async function acceptSuggestion(s) {
+  if (!currentDraft.accepted) currentDraft.accepted = [];
+  currentDraft.accepted.push({ inspiration_id: s.insp.inspiration_id, kind: s.kind });
+  await saveDraft(currentDraft);
+  toast('已接受，画布将在后续实现');
+}
+
 // ===== 七个入口（任务 1.3 骨架）=====
 const SOURCES = {
   music: [
@@ -231,18 +367,15 @@ $('create-intent').oninput = e => { $('create-go').disabled = !e.target.value.tr
 $('create-go').onclick = async () => {
   const intent = $('create-intent').value.trim();
   if (!intent) return;
-  await createDraft(intent, null);
-  $('draft-intent').textContent = '想画：' + intent;
-  $('draft-source').textContent = '';
-  show('draft');
+  const draft = await createDraft(intent, null);
+  showDraftPage(draft);
 };
 $('detail-create').onclick = async () => {
   if (!currentInsp) return;
-  await createDraft('', currentInsp);
-  $('draft-intent').textContent = '';
-  $('draft-source').textContent = '从灵感开始：' + itemTitle(currentInsp);
-  show('draft');
+  const draft = await createDraft('', currentInsp);
+  showDraftPage(draft);
 };
+$('draft-recall').onclick = recallForDraft;
 document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
   const type = b.dataset.type;
   const list = SOURCES[type];

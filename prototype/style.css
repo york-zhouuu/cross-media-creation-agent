@@ -157,6 +157,14 @@ button { font-family: inherit; }
 #draft.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
 .draft-line { color: #eee; font-size: 16px; line-height: 1.6; }
 .draft-note { color: #666; font-size: 13px; }
+#draft-candidates { display: flex; flex-direction: column; gap: 10px; }
+#draft-suggestion { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.swatches { display: flex; gap: 8px; }
+.swatch { width: 36px; height: 36px; border-radius: 8px; }
+.sugg-info { color: #ccc; font-size: 14px; line-height: 1.5; }
+.sugg-text { color: #eee; font-size: 16px; line-height: 1.5; }
+.sugg-btns { display: flex; gap: 10px; margin-top: 8px; }
+.sugg-btns button { flex: 1; }
 
 #msg {
   position: fixed; left: 16px; right: 16px; bottom: 16px;
