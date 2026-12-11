@@ -136,8 +136,9 @@ async function renderList() {
   const wrap = $('inspiration-list');
   wrap.innerHTML = '';
   const empty = $('empty');
-  empty.style.display = filtered.length ? 'none' : 'block';
-  empty.innerHTML = q.trim() ? '没找到相关灵感<br>换个词试试' : '还没有灵感<br>点右下角「＋」开始';
+  $('inspiration-list').style.display = filtered.length ? 'block' : 'none';
+  empty.style.display = filtered.length ? 'none' : 'flex';
+  empty.innerHTML = q.trim() ? '没找到相关灵感<br>换个词试试' : '还没有灵感<br>点下面「添加灵感」开始';
   filtered.forEach(r => {
     const div = document.createElement('div');
     div.className = 'item';
