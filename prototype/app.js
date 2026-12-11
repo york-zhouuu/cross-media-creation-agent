@@ -488,6 +488,15 @@ $('detail-create').onclick = async () => {
   const draft = await createDraft('', currentInsp);
   showDraftPage(draft);
 };
+$('edit-note').onclick = () => {
+  if (!currentInsp) return;
+  const newNote = prompt('补一句点评', currentInsp.note || '');
+  if (newNote === null) return;
+  currentInsp.note = newNote.trim();
+  currentInsp.version = (currentInsp.version || 1) + 1;
+  currentInsp.tags = generateTags(currentInsp);
+  saveInspiration(currentInsp).then(() => { openDetail(currentInsp); toast('点评已更新，标签已重新生成'); });
+};
 $('draft-recall').onclick = recallForDraft;
 document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
   const type = b.dataset.type;
