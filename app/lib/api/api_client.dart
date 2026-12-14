@@ -55,4 +55,13 @@ class ApiClient {
     );
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
+
+  Future<Map<String, dynamic>> suggest(Map<String, dynamic> body) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/ai/suggestion'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(body),
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
 }
