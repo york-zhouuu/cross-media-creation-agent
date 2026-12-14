@@ -39,11 +39,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         _mediaName = picked.name;
       });
     } else {
-      final result = await FilePicker.platform.pickFiles(withData: true);
-      if (result == null || result.files.isEmpty) return;
+      final result = await FilePicker.pickFiles();
+      if (result.isEmpty) return;
+      final bytes = await result.first.readAsBytes();
       setState(() {
-        _media = base64Encode(result.files.first.bytes!);
-        _mediaName = result.files.first.name;
+        _media = base64Encode(bytes);
+        _mediaName = result.first.name;
       });
     }
   }
