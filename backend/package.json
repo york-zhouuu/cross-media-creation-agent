@@ -1,0 +1,15 @@
+{
+  "name": "cross-media-backend",
+  "version": "0.1.0",
+  "description": "跨媒介创作 Agent 后端（灵感库 + 画稿 + AI 规则版接口）",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "better-sqlite3": "^11.7.0",
+    "hono": "^4.6.14"
+  }
+}
