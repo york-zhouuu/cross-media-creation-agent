@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../models/inspiration.dart';
 import 'add_inspiration_screen.dart';
+import 'inspiration_detail_screen.dart';
 
 class InspirationListScreen extends StatefulWidget {
   const InspirationListScreen({super.key});
@@ -67,6 +68,10 @@ class _InspirationListScreenState extends State<InspirationListScreen> {
                       ),
                       title: Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text(it.tagText.isEmpty ? it.source : it.tagText),
+                      onTap: () async {
+                        await Navigator.push(context, MaterialPageRoute(builder: (_) => InspirationDetailScreen(inspiration: it)));
+                        _load();
+                      },
                     );
                   },
                 ),
