@@ -231,7 +231,7 @@ async function acceptSuggestion(s) {
 }
 
 // ===== 画布（任务 3.1）=====
-let canvasEl, canvasCtx, canvasRef = null, elements = [], currentTool = 'pen', currentColor = '#2563eb', drawing = false, currentStroke = null;
+let canvasEl, canvasCtx, canvasRef = null, elements = [], currentTool = 'pen', currentColor = '#2563eb', drawing = false, currentStroke = null, selectedIndex = -1, lastX = 0, lastY = 0;
 
 function enterCanvas() {
   canvasEl = $('draw-canvas');
@@ -275,9 +275,35 @@ function renderPalette(colors) {
 }
 
 function getPos(e) { const r = canvasEl.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function hitTest(x, y) {
+  for (let i = elements.length - 1; i >= 0; i--) {
+    const el = elements[i];
+    let hit = false;
+    if (el.type === 'circle') hit = Math.hypot(x - el.x, y - el.y) <= el.r + 6;
+    else if (el.type === 'rect') hit = x >= el.x - 6 && x <= el.x + el.w + 6 && y >= el.y - 6 && y <= el.y + el.h + 6;
+    else if (el.type === 'line') hit = distToSeg(x, y, el.x1, el.y1, el.x2, el.y2) < 8;
+    else if (el.type === 'stroke') hit = el.points.some(p => Math.hypot(x - p.x, y - p.y) < 8);
+    if (hit) return i;
+  }
+  return -1;
+}
+function distToSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  let t = len2 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+function moveElement(el, dx, dy) {
+  if (el.type === 'circle' || el.type === 'rect') { el.x += dx; el.y += dy; }
+  else if (el.type === 'line') { el.x1 += dx; el.y1 += dy; el.x2 += dx; el.y2 += dy; }
+  else if (el.type === 'stroke') { el.points.forEach(p => { p.x += dx; p.y += dy; }); }
+}
 function startDraw(e) {
   const { x, y } = getPos(e);
-  if (currentTool === 'pen') currentStroke = { type: 'stroke', color: currentColor, points: [x, y] };
+  if (currentTool === 'select') { selectedIndex = hitTest(x, y); lastX = x; lastY = y; }
+  else if (currentTool === 'erase') { const i = hitTest(x, y); if (i >= 0) { elements.splice(i, 1); redraw(); } }
+  else if (currentTool === 'pen') currentStroke = { type: 'stroke', color: currentColor, points: [x, y] };
   else if (currentTool === 'circle') { elements.push({ type: 'circle', x, y, r: 40, color: currentColor }); redraw(); }
   else if (currentTool === 'square') { elements.push({ type: 'rect', x: x - 30, y: y - 30, w: 60, h: 60, color: currentColor }); redraw(); }
   else if (currentTool === 'line') currentStroke = { type: 'line', x1: x, y1: y, x2: x, y2: y, color: currentColor };
@@ -285,10 +311,11 @@ function startDraw(e) {
 function moveDraw(e) {
   if (!drawing) return;
   const { x, y } = getPos(e);
-  if (currentTool === 'pen' && currentStroke) { currentStroke.points.push(x, y); redraw(); }
+  if (currentTool === 'select' && selectedIndex >= 0) { moveElement(elements[selectedIndex], x - lastX, y - lastY); lastX = x; lastY = y; redraw(); }
+  else if (currentTool === 'pen' && currentStroke) { currentStroke.points.push(x, y); redraw(); }
   else if (currentTool === 'line' && currentStroke) { currentStroke.x2 = x; currentStroke.y2 = y; redraw(); }
 }
-function endDraw() { if (currentStroke) { elements.push(currentStroke); currentStroke = null; } redraw(); }
+function endDraw() { if (currentStroke) { elements.push(currentStroke); currentStroke = null; } selectedIndex = -1; redraw(); }
 
 function drawEl(el) {
   canvasCtx.strokeStyle = el.color; canvasCtx.fillStyle = el.color; canvasCtx.lineWidth = 3;
@@ -307,6 +334,8 @@ $('tool-pen').onclick = () => setTool('pen');
 $('tool-circle').onclick = () => setTool('circle');
 $('tool-square').onclick = () => setTool('square');
 $('tool-line').onclick = () => setTool('line');
+$('tool-select').onclick = () => setTool('select');
+$('tool-erase').onclick = () => setTool('erase');
 $('tool-clear').onclick = clearCanvas;
 $('tool-export').onclick = exportCanvas;
 
