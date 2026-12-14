@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../models/inspiration.dart';
+import 'canvas_screen.dart';
 
 /// 画稿页：找灵感 → 候选 → 生成建议。
 class DraftScreen extends StatefulWidget {
@@ -53,6 +54,8 @@ class _DraftScreenState extends State<DraftScreen> {
             Text('想画：${widget.draft['intent'] ?? ''}', style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 12),
             SizedBox(width: double.infinity, child: FilledButton(onPressed: _finding ? null : _find, child: const Text('找灵感'))),
+            const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: FilledButton.tonal(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CanvasScreen())), child: const Text('进画布'))),
             const SizedBox(height: 12),
             Expanded(
               child: ListView(
