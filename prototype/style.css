@@ -156,6 +156,7 @@ button { font-family: inherit; }
 /* ===== 创作 / 画稿 ===== */
 #create.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
 #create-intent { background: #1a1a1a; color: #fff; border: none; border-radius: 12px; padding: 16px; font-size: 18px; line-height: 1.6; resize: none; font-family: inherit; min-height: 100px; }
+.voice-btn { border: 1px solid #555; border-radius: 12px; padding: 12px; background: transparent; color: #ccc; font-size: 16px; cursor: pointer; }
 #draft.active { display: flex; flex-direction: column; gap: 14px; background: #0f0f0f; padding: 20px; }
 #drafts.active { display: flex; flex-direction: column; background: #0f0f0f; padding: 20px; }
 #draft-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }

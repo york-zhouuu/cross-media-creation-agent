@@ -527,6 +527,19 @@ $('add-btn').onclick = () => show('category');
 $('search').oninput = e => { currentQuery = e.target.value; renderList(); };
 $('create-btn').onclick = () => { $('create-intent').value = ''; $('create-go').disabled = true; show('create'); };
 $('create-intent').oninput = e => { $('create-go').disabled = !e.target.value.trim(); };
+$('create-voice').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('此浏览器不支持语音输入，请手写'); return; }
+  const rec = new SR();
+  rec.lang = 'zh-CN';
+  rec.onresult = e => {
+    const text = e.results[0][0].transcript;
+    $('create-intent').value = text;
+    $('create-go').disabled = !text.trim();
+  };
+  rec.onerror = () => toast('语音识别失败');
+  rec.start();
+};
 $('create-go').onclick = async () => {
   const intent = $('create-intent').value.trim();
   if (!intent) return;
