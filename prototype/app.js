@@ -596,7 +596,8 @@ async function initCamera() {
       firstTime = false;
     }
   } catch (err) {
-    toast(err.name === 'NotFoundError' || err.name === 'NotReadableError' ? '相机不可用' : '无法访问相机：' + err.name);
+    $('album-btn').style.display = 'block';
+    toast('相机不可用，可以从相册选图');
   }
 }
 
@@ -711,6 +712,14 @@ function stopAll() {
 $('mic').onclick = startRecording;
 $('shutter').onclick = capturePhoto;
 $('done').onclick = done;
+$('album-btn').onclick = () => $('album-file').click();
+$('album-file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => { photoDataUrl = reader.result; goConfirm(); };
+  reader.readAsDataURL(f);
+};
 $('save').onclick = save;
 $('retake').onclick = retake;
 $('append').onclick = appendRecord;
