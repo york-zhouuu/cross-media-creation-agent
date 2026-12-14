@@ -147,9 +147,21 @@ async function generateSuggestion(r) {
     return { insp: r, kind: '配色', reason: '这张图的配色可以用进你的画', colors, ref };
   }
   if (r.type === 'music') {
-    return { insp: r, kind: '间距', reason: '这段声音的节奏可以变成一排图形的间距', spacing: '（间距将在画布实现）' };
+    const dur = m.audio_ref ? await getAudioDuration(m.audio_ref) : 0;
+    const count = 6;
+    const spacing = dur > 0 ? Math.round(Math.min(180, Math.max(40, dur * 30 / count))) : 60;
+    return { insp: r, kind: '间距', reason: '这段声音的节奏变成一排图形的间距', spacing, count };
   }
   return { insp: r, kind: '提示', reason: '这句可以放在画布旁作灵感提示', text: m.text || m.excerpt || '' };
+}
+
+function getAudioDuration(dataUrl) {
+  return new Promise(resolve => {
+    const a = new Audio();
+    a.onloadedmetadata = () => resolve(a.duration || 0);
+    a.onerror = () => resolve(0);
+    a.src = dataUrl;
+  });
 }
 
 function extractColors(dataUrl, count = 4) {
@@ -213,7 +225,7 @@ function renderSuggestion(s) {
 
 async function acceptSuggestion(s) {
   if (!currentDraft.accepted) currentDraft.accepted = [];
-  currentDraft.accepted.push({ inspiration_id: s.insp.inspiration_id, kind: s.kind, colors: s.colors || null, ref: s.ref || null, text: s.text || null });
+  currentDraft.accepted.push({ inspiration_id: s.insp.inspiration_id, kind: s.kind, colors: s.colors || null, ref: s.ref || null, text: s.text || null, spacing: s.spacing || null, count: s.count || null });
   await saveDraft(currentDraft);
   toast('已接受');
 }
@@ -233,6 +245,15 @@ function enterCanvas() {
   acc.forEach(a => { if (a.colors) a.colors.forEach(c => { if (!colors.includes(c)) colors.push(c); }); if (a.ref && !canvasRef) canvasRef = a.ref; });
   if (!colors.length) colors.push('#2563eb', '#ef4444', '#16a34a', '#eab308');
   renderPalette(colors);
+  // 从声音间距建议生成一排图形（仅当画布为空时）
+  const spacingAcc = acc.find(a => a.kind === '间距' && a.spacing);
+  if (spacingAcc && !elements.length) {
+    const n = spacingAcc.count || 6;
+    const gap = spacingAcc.spacing;
+    const startX = (canvasEl.width - gap * (n - 1)) / 2;
+    const y = canvasEl.height / 2;
+    for (let i = 0; i < n; i++) elements.push({ type: 'circle', x: startX + gap * i, y, r: 16, color: '#ffffff' });
+  }
   if (canvasRef) { $('canvas-ref').src = canvasRef; $('canvas-ref').style.display = 'block'; } else { $('canvas-ref').style.display = 'none'; }
   canvasEl.onpointerdown = e => { drawing = true; e.preventDefault(); startDraw(e); };
   canvasEl.onpointermove = e => { if (drawing) moveDraw(e); };
