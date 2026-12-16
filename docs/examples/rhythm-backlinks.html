@@ -1,0 +1,218 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>通感 · 一段鼓点启发过什么</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#19383c;font:15px/1.6 "PingFang SC","Heiti SC","Microsoft YaHei",sans-serif;background:#f3f6f5}button,input{font:inherit;color:inherit}main,header div{width:min(1170px,92%);margin:auto}header{background:#fff;border-bottom:1px solid #dce3e2}header div,.line,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header div{min-height:64px;padding:10px 0}header b{font-size:19px}header span{color:#087362}a{color:#096c60;text-underline-offset:4px}h1,h2,h3,p{margin:0}h1{margin-top:30px;font-size:clamp(25px,3vw,36px);letter-spacing:-.03em}h2{font-size:19px}h3{font-size:16px}p{color:#52696a}.sub{margin:6px 0 23px}.grid{display:grid;grid-template-columns:1.56fr 1fr;gap:20px;align-items:start}section,aside,details{padding:22px;background:white;border:1px solid #d9e4e0;border-radius:16px;min-width:0}button{border:1px solid #ceded9;border-radius:9px;padding:8px 14px;font-weight:600;background:#fff;cursor:pointer;font-size:14px}button:hover{border-color:#108071}button:focus-visible,input:focus-visible{outline:3px solid #dfa340}button[aria-pressed=true],button.primary{background:#087765;color:white;border-color:#087765}button:disabled{opacity:.45;cursor:auto}nav{justify-content:flex-start;gap:8px}small,.small{font-size:13px;color:#5c7275}#art{margin:18px 0 12px;display:block;width:100%;height:auto;background:#262942;border-radius:12px}audio{display:block;height:38px;width:100%;margin:12px 0}input{border:1px solid #bfcecc;border-radius:9px;min-width:0;width:100%;padding:11px;margin:10px 0 12px}.row{justify-content:flex-start;gap:7px}.nums{padding:9px 13px;background:#f1f4fa;color:#3d4377;font-size:14px;border-radius:9px;margin:11px 0}.intro{font-size:14px;margin:4px 0 14px}.cut{border-top:1px solid #e1ebea;margin:19px 0;padding-top:17px}.note{background:#fff7e6;border-radius:9px;padding:12px;margin-top:10px;font-size:14px;color:#724310}.over{color:#167466;font-size:13px;font-weight:600}.item{margin-top:12px;padding:14px 0 0;border-top:1px solid #dce6e4;overflow-wrap:anywhere}.item small{display:block;margin:4px 0 8px}#back button{font-size:13px;padding:5px 9px}.item em{font-size:12px;color:#645299;display:block;font-style:normal}.proof{margin:19px 0 0}.proof h2{margin-bottom:12px}.test{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.test article{border-left:3px solid #a7c6bb;padding-left:14px}.test strong{display:block;font-size:19px;margin:3px 0}.test p{font-size:14px}details{margin:16px 0 30px}summary{cursor:pointer;font-weight:600}details p{margin-top:12px;font-size:14px}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:8px;border-bottom:1px solid #e0e5e3}#msg{margin-top:10px;font-size:14px;color:#166b5a;overflow-wrap:anywhere}#carry{margin-bottom:10px;overflow-wrap:anywhere}aside h2{margin:3px 0 5px}.row strong{font-weight:600}#back{max-height:520px;overflow:auto}
+@media(max-width:850px){.grid,.test{grid-template-columns:1fr}.line{gap:8px}section,aside,details{padding:16px}h1{margin-top:16px}header div{gap:2px}button{padding:7px 10px;font-size:13px}#back{max-height:none}td,th{font-size:12px;padding:5px}.test{gap:14px}}
+</style></head>
+<body><header><div><b><span>通感</span>　灵感关联验证</b><small>独立离线实验　2026.12.16</small></div></header>
+<main>
+<h1>同一段鼓点，启发过哪些想法？</h1>
+<p class="sub">先换一段鼓点，看灯距怎样变化。写下你的联想并保存，再从原素材反查它。两段声音长度相同，页面从波形里读取鼓点。</p>
+<div class="grid"><section>
+<div class="line"><h2>把时间的间隔画出来</h2><nav id="choice"><button data-index="0">先疏后密</button><button data-index="1">先密后疏</button></nav></div>
+<canvas id="art" width="1200" height="470" aria-label="按检测到的鼓点时刻排列的夜路灯光"></canvas>
+<div class="line"><small id="spec"></small><button id="download">导出 PNG</button></div>
+<audio id="audio" controls preload="metadata" aria-label="试听合成鼓点"></audio>
+<div class="nums" id="numbers"></div>
+<p class="small">从所选片段的第一个鼓点到最后一个鼓点，按时间比例映射到画面。使用合成的单一打击声，复杂音乐需要另测。</p>
+<div class="cut"><div class="line"><h2>留下你想到的联系</h2><button id="example">填入示例</button></div>
+<div id="carry" hidden class="note"></div>
+<label for="idea" id="inputs" class="small"></label>
+<input id="idea" autocomplete="off" maxlength="160" placeholder="这段声音和画面放在一起，让你想到什么？">
+<div class="line"><small>只写入当前浏览器的实验库</small><button class="primary" id="save" disabled>收藏这条联想</button></div>
+<p id="msg" role="status"></p></div>
+</section>
+<aside><div class="over">从原素材回看</div><h2>它启发过什么</h2>
+<p class="intro">切换下方素材，查看你实际保存过的关联。再从任一想法出发，把它与另一段声音组合。</p>
+<nav id="filter"><button data-ref="img">夜路图</button><button data-ref="a">先疏后密</button><button data-ref="b">先密后疏</button></nav>
+<div id="back"></div>
+<div class="cut"><h3>关联如何留下来</h3><p class="intro">每条新想法只记录它用了哪些来源、哪个版本、哪一段。原素材页反查这些引用。没被采用的搭配不会出现在这里。</p>
+<div class="note">比较两次。先保存一条想法，再点「带它再试」并保存下一条。打开原素材时，可以区分直接引用和后来衍生的想法。</div>
+</div></aside></div>
+<section class="proof"><h2>原仓库跑到了哪一步</h2><div class="test">
+<article><span class="over">按仓库样例的问法搜索</span><strong>7 条里找回 1 条</strong><p>七条记录均能保存并重读。只有“给夜路打拍子”原样出现在句子中。改用简单分词后，4 条结果包含目标，同时会带出无关候选。</p></article>
+<article><span class="over">从已选素材开画</span><strong>原型 0 条，副本 7 条</strong><p>原型把标题和标签拼成一句再搜。隔离副本直接使用已知 ID，七条都能取回自身。这一步没有验证新关联推荐。</p></article>
+<article><span class="over">把声音带进画布</span><strong>两种节奏都给出 60 像素</strong><p>原型由总时长算灯距。首次进入画布的绘图尺寸为 0×0。副本先显示后量尺寸，可导出 PNG。上方另外实验了从波形取间距。</p></article>
+</div></section>
+<details><summary>查看七条检索结果、范围与参考</summary><p>测试基于 <a href="https://github.com/york-zhouuu/cross-media-creation-agent/blob/78bd6fa8e5204508aafb457c89e67e0e15e016e1/prototype/app.js">PR #2 网页代码</a> 和 <a href="https://github.com/york-zhouuu/cross-media-creation-agent/blob/78bd6fa8e5204508aafb457c89e67e0e15e016e1/openspec/changes/archive/2026-12-14-add-cross-media-creation-prototype/samples.json">仓库样例</a>，在桌面 Chrome 的独立环境中调用原型函数。分词只用可见文本，判断标准为返回集合是否包含目标。七条样例含占位文件路径，检索测试没有验证七个实际采集入口。</p>
+<table><thead><tr><th>样例问法</th><th>预期 ID 尾号</th><th>原型返回</th><th>简单分词返回</th></tr></thead><tbody><tr><td>帮我找一段有节奏感的声音</td><td>001</td><td>无</td><td>无</td></tr><tr><td>听起来像雨点的歌</td><td>002</td><td>无</td><td>002、003</td></tr><tr><td>给夜路打拍子</td><td>003</td><td>003</td><td>003</td></tr><tr><td>窗边有关的句子</td><td>004</td><td>无</td><td>无</td></tr><tr><td>回家的路的画面</td><td>005</td><td>无</td><td>005、006、007</td></tr><tr><td>有移动感的静止画面</td><td>006</td><td>无</td><td>006、007</td></tr><tr><td>蓝紫色的夜景</td><td>007</td><td>无</td><td>无</td></tr></tbody></table>
+<p>上方离线实验沿用原型的浏览器存储逻辑，使用独立数据库。新加了波形分析、引用和反向查询。画面与音频由程序合成，不调用 AI。实验记录保存在本机当前浏览器，切换浏览器、变更文件路径或清理站点数据可能导致记录无法访问。请勿存入私人内容。</p>
+<p>设计参考　<a href="https://obsidian.md/help/plugins/backlinks">Obsidian 反向链接</a>　<a href="https://obsidian.md/help/plugins/canvas">白板</a>　<a href="https://obsidian.md/help/plugins/graph">局部关系图</a>　<a href="https://obsidian.md/help/plugins/random-note">随机笔记</a></p></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const DB_NAME = 'tonggan-association-demo-20261216';
+const DB_VERSION = 2;
+const STORE = 'inspirations';
+const DRAFT_STORE = 'drafts';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'inspiration_id' });
+      if (!db.objectStoreNames.contains(DRAFT_STORE)) db.createObjectStore(DRAFT_STORE, { keyPath: 'draft_id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+// 标签生产（任务 1.11）：规则版，输出 { tag, basis }。以后接 LLM 只替换这个函数内部。
+function generateTags(r) {
+  const tags = [];
+  const typeName = r.type === 'music' ? '音乐' : r.type === 'text' ? '文字' : '画面';
+  tags.push({ tag: typeName, basis: '类型' });
+  const m = r.material || {};
+  const text = (m.text || m.excerpt || '').trim();
+  if (text) {
+    const words = text.split(/[\s,，。.!！?？;；:：、/\\]+/).filter(w => w.length >= 2);
+    const picked = words.length ? words.slice(0, 3) : [text.slice(0, 12)];
+    picked.forEach(w => tags.push({ tag: w, basis: '原文' }));
+  }
+  if (r.note && r.note.trim()) tags.push({ tag: r.note.trim().slice(0, 20), basis: '点评' });
+  return tags;
+}
+async function saveInspiration(record) {
+  if (!record.tags) record.tags = generateTags(record);
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function listInspirations() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+function newId() { return 'insp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+
+const wave=times=>{
+    const rate=8000,dur=12,buf=new ArrayBuffer(44+rate*dur*2),view=new DataView(buf);
+    const tag=(n,str)=>Array.from(str).forEach((ch,i)=>view.setUint8(n+i,ch.charCodeAt(0)));
+    tag(0,'RIFF');view.setUint32(4,buf.byteLength-8,true);tag(8,'WAVEfmt ');view.setUint32(16,16,true);
+    view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);
+    view.setUint16(32,2,true);view.setUint16(34,16,true);tag(36,'data');view.setUint32(40,buf.byteLength-44,true);
+    for(const t of times)for(let k=0;k<500;k++)view.setInt16(44+2*(Math.floor(rate*t)+k),Math.sin(k*0.18)*14000*(1-k/500),true);
+    return new File([buf],'beats.wav',{type:'audio/wav'});
+   };
+
+
+const beats=[[1,4,6,7.5,8.2,8.7],[1,1.5,2.2,3.7,5.7,8.7]];
+const names=['先疏后密','先密后疏'];
+let current=0,filter='img',parent=null,items=[],links=[],marks=[],ready=false;
+const cq=id=>items.find(o=>o.inspiration_id===id);
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function record(id,type,name,material={},fragments=[]){return {inspiration_id:id,version:1,type,source:'experiment',material:{...material,title:name},note:name,fragments,created_at:new Date().toISOString()}}
+function draw(pos=[]){
+ const c=$('art'),ctx=c.getContext('2d');
+ const sky=ctx.createLinearGradient(0,0,0,470);sky.addColorStop(0,'#141d40');sky.addColorStop(.66,'#886ea6');sky.addColorStop(1,'#ffbd95');ctx.fillStyle=sky;ctx.fillRect(0,0,1200,470);
+ const dot=(x,y,r,color)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()};
+ for(let j=0;j<67;j++)dot((j*j*17+55)%1200,(j*51)%212,1+(j%3)/3,'#ffe8bf');
+ dot(875,104,44,'#fff2c5');
+ for(let j=0;j<35;j++){
+  const x=j*39-9,y=219+Math.sin(j*6.31+j*j)*56;
+  ctx.fillStyle=j%2?'#3e4269':'#343562';ctx.fillRect(x,y,45,163);
+  for(let k=0;k<5;k++)if((k+j)%3){ctx.fillStyle='#e6ae7b';ctx.fillRect(x+11*(k%2)+9,y+13+k*15,6,7)}
+ }
+ ctx.fillStyle='#1d2446';ctx.fillRect(0,330,1200,140);ctx.fillStyle='#3c4061';ctx.fillRect(0,386,1200,84);
+ const len=pos.length;
+ for(const t of pos){
+  const x=70+1060*(t-pos[0])/(pos[len-1]-pos[0]);
+  ctx.fillStyle='#131d3e';ctx.fillRect(x-5,182,10,201);
+  const g=ctx.createRadialGradient(x,182,12,x,182,87);g.addColorStop(0,'#ffb24a99');g.addColorStop(1,'#ffb24a00');dot(x,182,87,g);dot(x,182,21,'#ffe2a1');
+  ctx.fillStyle='#182447';ctx.fillRect(x-24,157,48,9);
+  for(let j=0;j<4;j++){ctx.fillStyle='#f0b27090';ctx.fillRect(x-25+5*j,405+j*13,50-j*10,4)}
+ }
+ return c.toDataURL('image/png')
+}
+async function init(){
+ items=await listInspirations();
+ if(!cq('img'))await saveInspiration(record('img','image','夜路图',{photo_ref:draw()}));
+ for(let i=0;i<2;i++){
+  const id=i?'b':'a';if(!cq(id))await saveInspiration(record(id,'music',names[i],{audio_ref:wave(beats[i])},[{start_ms:1000,end_ms:9000}]));
+ }
+ await refresh();ready=true;await choose(0);showBack();
+}
+async function refresh(){items=await listInspirations();links=items.filter(x=>x.source==='link').reverse()}
+function detect(buf,fragment){
+ const data=new DataView(buf),rate=data.getUint32(24,true);
+ const start=fragment.start_ms*rate/1000,end=fragment.end_ms*rate/1000;
+ let prev=-rate;const out=[];
+ for(let k=start;k<end;k++){
+   if(k-prev<.12*rate)continue;
+   if(Math.abs(data.getInt16(44+k*2,true))>2200){prev=k;out.push(Math.round(1000*k/rate)/1000)}
+ }
+ return out;
+}
+let request=0;
+async function choose(i){
+ const turn=++request;current=i;
+ const audio=cq(i?'b':'a'),ref=audio.material.audio_ref;
+ const pts=detect(await ref.arrayBuffer(),audio.fragments[0]);if(turn!==request)return;
+ if(pts.length<2)throw Error('未检测到足够的鼓点');
+ marks=pts;draw(marks);
+ if($('audio').src.startsWith('blob:'))URL.revokeObjectURL($('audio').src);
+ $('audio').src=URL.createObjectURL(ref);
+ $('audio').onloadedmetadata=()=>{$('audio').currentTime=1};
+ $('audio').onplay=()=>{if($('audio').currentTime<1||$('audio').currentTime>=9)$('audio').currentTime=1};
+ $('audio').ontimeupdate=()=>{if($('audio').currentTime>=9&&!$('audio').paused)$('audio').pause()};
+ $('spec').textContent='夜路图 × '+names[i]+'　取第 1 至 9 秒';
+ $('numbers').textContent='实测相邻声响间隔　'+pts.slice(1).map((t,k)=>Number((t-pts[k]).toFixed(2))).join(' / ')+' 秒';
+ document.querySelectorAll('[data-index]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.index===i));
+ $('msg').textContent='';sync();
+}
+function sync(){
+ $('save').disabled=!ready||!$('idea').value.trim();
+ $('inputs').textContent=parent?'旧想法 × '+names[current]:'夜路图 × '+names[current];
+ $('carry').hidden=!parent;
+ if(parent)$('carry').innerHTML='沿用“'+esc(parent.note)+'” <button id="drop">换回原图</button>';
+}
+function trace(x,target){
+ const queue=x.refs.map(r=>[r.id,1]),seen=new Set();
+ for(let j=0;j<queue.length;j++){
+   const [id,d]=queue[j];if(id===target)return d;if(seen.has(id))continue;seen.add(id);
+   for(const p of cq(id)?.refs||[])queue.push([p.id,d+1])
+ }
+ return 0
+}
+function showBack(){
+ document.querySelectorAll('[data-ref]').forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.ref)));
+ let list=links.map(x=>[x,trace(x,filter)]).filter(([x,d])=>d);
+ $('back').innerHTML=list.length?list.map(([x,d])=>`<div class="item"><em>${d===1?'直接引用':'后续联想 · 沿引用回溯 '+d+' 步'}</em><b>${esc(x.note)}</b><small>${x.refs.map(r=>esc(cq(r.id)?.note||'来源缺失')).join(' × ')}</small><div class="row"><button data-read="${x.inspiration_id}">回看灯距</button><button data-more="${x.inspiration_id}">带它再试</button></div></div>`).join(''):'<p class="note">还没有用过这件素材的联想。收藏后，原素材会自动显示它。</p>'
+}
+$('choice').onclick=e=>{const b=e.target.closest('[data-index]');if(ready&&b)choose(+b.dataset.index)};
+$('filter').onclick=e=>{const b=e.target.closest('[data-ref]');if(b){filter=b.dataset.ref;showBack()}};
+$('idea').oninput=sync;
+$('carry').onclick=()=>{parent=null;sync()};
+$('example').onclick=()=>{if(!ready)return;if(!$('idea').value.trim())$('idea').value=parent?'赶车的灯停下来，等最后一盏。':current?'最后一盏灯决定慢慢走。':'灯也在赶车。';$('idea').focus();sync()};
+$('back').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const x=cq(b.dataset.read||b.dataset.more);
+ parent=b.dataset.more?x:(cq(x.refs[0].id)?.source==='link'?cq(x.refs[0].id):null);
+ await choose(b.dataset.more?1-x.sound:x.sound);
+ if(b.dataset.read)$('msg').textContent='已按原来的声音还原灯距。“'+x.note+'”';
+ $('art').scrollIntoView({block:'nearest'});
+};
+$('save').onclick=async()=>{
+ const text=$('idea').value.trim();if(!ready||!text)return;
+ const refs=[parent||cq('img'),cq(current?'b':'a')].map(r=>({id:r.inspiration_id,version:r.version,fragments:r.fragments}));
+ const key=JSON.stringify([text,refs]);
+ if(links.some(x=>JSON.stringify([x.note,x.refs])===key)){$('msg').textContent='相同的想法和引用已收藏。';return}
+ const entry={...record(newId(),'text',text,{text}),source:'link',refs,sound:current,marks:marks.slice()};
+ ready=false;sync();
+ try{
+  await saveInspiration(entry);await refresh();filter=refs[1].id;showBack();
+  $('idea').value='';$('msg').textContent='已保存。切换右侧的原素材，或刷新后再查看引用。';parent=null
+ }catch(err){$('msg').textContent='保存未完成。请在允许本地存储的浏览器中打开。'}
+ finally{ready=true;sync()}
+};
+$('download').onclick=()=>{if(!ready)return;const a=document.createElement('a');a.href=$('art').toDataURL();a.download='夜路-'+names[current]+'.png';a.click()};
+init().catch(err=>{$('msg').textContent='未能打开独立实验库。请使用允许本地存储的 Chrome 浏览器。';console.error(err)});
+
+</script></body></html>

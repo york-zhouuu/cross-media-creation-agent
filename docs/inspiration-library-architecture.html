@@ -1,0 +1,1789 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>通感 · 灵感库产品架构与关联白板</title>
+<style>
+:root{--paper:#f4f6f7;--ink:#142e36;--sub:#50646c;--mute:#647880;--line:#dce4e5;--green:#087965;--mint:#e1f4ee;--blue:#5749b7;--lilac:#eeebff;--amber:#975615;--shadow:0 3px 8px #122f3610,0 1px 2px #122f3606;--gap:20px;--radius:18px;--font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--font);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,b,strong,th{font-weight:650}
+h1{font-size:clamp(28px,2.5vw,38px);line-height:1.28;letter-spacing:-.045em}
+h2{font-size:21px;line-height:1.42;letter-spacing:-.025em}
+h3{font-size:17px;line-height:1.45}
+a{color:var(--green);text-underline-offset:4px;text-decoration-thickness:1px}
+button,select{font:inherit;color:inherit;border:none;cursor:pointer;background:none;padding:0}
+button,a,select,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #da7e21;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+button{line-height:1.45}
+code,pre{font-family:ui-monospace,"SF Mono",monospace;font-size:.9em;overflow-wrap:anywhere}
+svg{display:block}
+.ico{width:20px;height:20px;flex-shrink:0;stroke-linejoin:round;stroke-linecap:round;stroke:currentColor;fill:none;stroke-width:1.7}
+[hidden]{display:none!important}
+.wrap{width:min(1420px,92%);margin:auto}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top .wrap,.brand,.nav,.actions,.btn,.row,.line,.stepactions,.inline{display:flex;align-items:center}
+.top .wrap{min-height:70px;justify-content:space-between;gap:28px}
+.brand{gap:11px;white-space:nowrap;line-height:1}
+.brand svg{width:38px;height:38px}
+.brand strong{font-size:22px;letter-spacing:.04em}
+.brand span{color:var(--sub);font-size:14px;border-left:1px solid var(--line);padding-left:13px;line-height:1.3}
+.nav{gap:clamp(18px,2.8vw,52px);align-self:stretch}
+.nav a{position:relative;display:flex;align-items:center;height:100%;text-decoration:none;color:var(--sub);font-weight:550;white-space:nowrap}
+.nav a[aria-current],.nav a:hover{color:var(--green)}
+.nav a[aria-current]::after{content:"";position:absolute;bottom:0;left:3%;width:94%;height:3px;background:var(--green);border-radius:3px}
+.actions,.row,.line,.inline{gap:10px}
+.actions,.line{justify-content:space-between}
+.btn{display:inline-flex;justify-content:center;gap:7px;padding:10px 15px;border-radius:9px;font-weight:600;font-size:14px;line-height:1.4;white-space:nowrap;color:var(--sub);border:1px solid var(--line);background:#fff;text-decoration:none}
+.btn .ico{width:17px;height:17px}
+.btn:hover:not(:disabled),.iconbtn:hover:not(:disabled){background:#f1f7f5;color:var(--green);border-color:#b5d6cb}
+.btn.solid{background:var(--green);border-color:var(--green);color:white}
+.btn.solid:hover{color:white;background:#035d50}
+#output{background:transparent}
+#printwires,.printline{display:none}
+.road{overflow:hidden}
+.road section{overflow:hidden}
+.road section:not(:last-child):after{right:0!important}
+.node .copy>span{display:block}
+@media screen and (max-width:760px){.node .copy>span{display:inline}.node .copy>span+span:before{content:"，"}}
+@media screen and (max-width:355px){.story .dots{display:none}.storytop{padding-inline:12px}.storytop h2{font-size:14px}}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:clamp(28px,3.6vh,48px) 0 25px}
+.intro p{font-size:clamp(14px,1.07vw,16px);margin-top:9px;color:var(--sub)}
+.muted,small{color:var(--mute);font-size:13px}
+.seg{display:inline-flex;flex-shrink:0;align-items:center;background:#e5eaec;border-radius:10px;padding:4px;gap:2px}
+.seg button{font-size:14px;white-space:nowrap;color:var(--sub);padding:8px 16px;border-radius:7px;font-weight:550}
+.seg button[aria-pressed=true]{color:var(--ink);background:#fff;box-shadow:0 1px 3px #1429351f}
+.seg button:hover{color:var(--green)}
+.panel{background:white;border:1px solid var(--line);border-radius:var(--radius);min-width:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,360px);gap:var(--gap);align-items:stretch}
+.map{position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(139px,1fr) 95px minmax(139px,1fr) 70px;padding:25px clamp(20px,2vw,33px) 0;min-height:clamp(552px,62vh,660px);background-color:#fcfdfd;background-image:radial-gradient(#dbe4e5 .75px,transparent .85px);background-size:16px 16px;overflow:hidden}
+.map:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,#d5f1e640 0%,transparent 48%,#e7e2ff33 100%)}
+.lane{display:flex;align-items:center;gap:13px;align-self:center;margin-bottom:20px;line-height:1.4}
+.lane.bottom{grid-row:3;grid-column:1;align-self:end;margin:0 0 18px;z-index:1;justify-self:start}
+.lane h2{font-weight:650;font-size:18px;display:flex;align-items:center;gap:9px;color:var(--tone);white-space:nowrap}
+.lane h2:before{content:"";height:17px;width:5px;border-radius:3px;background:currentColor}
+.lane span{font-size:13px;color:var(--sub)}
+.lane em{margin-left:auto;display:flex;align-items:center;gap:5px;color:var(--mute);font-style:normal;font-size:12px}
+.lane .ico{width:16px}
+.make{--tone:var(--green);--tint:var(--mint);--edge:#bfdcd3}
+.use{--tone:var(--blue);--tint:var(--lilac);--edge:#d2cdf2}
+.nodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(50px,5.3vw,84px);grid-column:1;min-width:0}
+.nodes.make{grid-row:2}
+.nodes.use{grid-row:4;direction:rtl}
+.node{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:left;direction:ltr;gap:9px;border:1px solid var(--edge);border-radius:14px;background:#fff;box-shadow:var(--shadow);min-width:0;padding:clamp(13px,1.28vw,21px);transition:border-color .16s,box-shadow .16s,opacity .18s}
+.node[aria-pressed=true]{border-color:var(--tone);box-shadow:0 0 0 1px var(--tone),0 0 0 5px var(--tint),0 5px 14px #153f4010}
+.node:hover{border-color:var(--tone)}
+.node .heading{display:flex;align-items:center;gap:9px;font-weight:650;font-size:clamp(16px,1.25vw,20px);line-height:1.4}
+.node .ni,.iconbox{display:inline-flex;justify-content:center;align-items:center;border-radius:10px;background:var(--tint);color:var(--tone);width:36px;height:36px;flex-shrink:0}
+.node .ni .ico{width:21px;height:21px}
+.node .copy{display:block;color:var(--sub);font-size:clamp(13px,1vw,15px);line-height:1.65}
+.node .out{display:flex;align-items:center;gap:6px;line-height:1.45;font-size:clamp(12px,.95vw,14px);font-weight:550;color:var(--tone);padding-top:9px;border-top:1px solid #e8edef}
+.node .out .ico{width:15px;height:15px}
+.node .out .ico:last-child{width:14px;margin-left:auto}
+.node .num{font-size:11px;font-weight:600;color:var(--tone);margin-left:auto;font-variant-numeric:tabular-nums;opacity:.85;white-space:nowrap}
+.node.external{border-style:dashed;background:#f7f6fe}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:visible}
+.wires text{font-size:12px;font-weight:550;paint-order:stroke;stroke:#fafcfb;stroke-width:8px;stroke-linejoin:round}
+#map[data-mode=make] .use,#map[data-mode=use] .make:not(.nodes),#map[data-mode=use] .make .node:not([data-step="1"]){opacity:.33}
+#map .node:hover{opacity:1}
+.mflow{display:none}
+.story{display:flex;flex-direction:column;overflow:hidden;box-shadow:0 4px 16px #21303b04}
+.storytop{padding:16px 19px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.storytop h2{font-size:15px;flex-shrink:0}
+.selector{display:inline-flex;position:relative;min-width:0}
+.selector select{font-weight:550;min-width:0;width:100%;font-size:14px;appearance:none;line-height:1.5;padding:6px 28px 6px 11px;border-radius:8px;background:#f3f6f6;border:1px solid #e3ebea;color:var(--ink)}
+.selector .ico{width:16px;position:absolute;right:8px;top:50%;transform:translateY(-50%);pointer-events:none}
+.art{position:relative;isolation:isolate;background:#1e294b;overflow:hidden}
+.art svg{height:100%;width:100%}
+.story .art{aspect-ratio:2.05;margin:0 18px;border-radius:11px}
+.storybody{display:flex;flex-direction:column;gap:12px;padding:19px 21px 0;flex:1}
+.sstage{font-size:13px;font-weight:600;color:var(--tone);display:flex;align-items:center;gap:8px}
+.sstage:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.storybody h3{font-size:20px;letter-spacing:-.03em}
+.storybody p{font-size:14px;color:var(--sub);line-height:1.75}
+.storybody .example{border-radius:10px;padding:12px 14px;background:color-mix(in srgb,var(--tint) 58%,white);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.example b{display:block;font-size:12px;margin-bottom:4px;color:var(--tone)}
+.stepactions{padding:19px 20px;gap:12px;justify-content:space-between}
+.iconbtn{display:flex;align-items:center;justify-content:center;width:37px;height:37px;border-radius:9px;border:1px solid var(--line);color:var(--sub)}
+.dots{display:flex;gap:3px}
+.dots button{padding:10px 2px;display:flex;align-items:center}
+.dots button:after{content:"";display:block;width:7px;height:7px;border-radius:6px;background:#d8e1e1}
+.dots button[aria-pressed=true]:after{width:18px;background:var(--tone)}
+.caption{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:16px 2px 0;font-size:13px;color:var(--sub)}
+.caption .inline{align-items:flex-start}
+.caption .ico{width:16px;height:20px}
+.more{display:inline-flex;align-items:center;gap:4px;color:var(--green);font-weight:600;text-decoration:none;font-size:14px;white-space:nowrap}
+.more:hover{text-decoration:underline}
+.more .ico{width:16px}
+.blockhead{margin:36px 0 16px;display:flex;align-items:baseline;gap:12px;justify-content:space-between}
+.blockhead p{font-size:14px;color:var(--sub)}
+.scroll{width:100%;overflow:auto;border-radius:inherit}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;line-height:1.7}
+th,td{padding:15px 20px;vertical-align:top;border-bottom:1px solid #e4ebec}
+thead{background:#eaf0f0;font-size:13px;color:var(--sub)}
+tbody tr:last-child>*{border-bottom:0}
+tbody th{min-width:128px}
+td{color:var(--sub)}
+td b{color:var(--ink)}
+.see{display:block;margin-top:6px;color:var(--green);font-size:12px}
+details summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:20px;color:var(--sub);font-weight:400}
+details[open]>summary:after{content:"−"}
+.basics{margin-top:18px;padding:12px 21px}
+.basics div{padding:10px 0}
+.basics p{font-size:14px;color:var(--sub);margin-top:8px}
+footer{margin-top:46px;border-top:1px solid var(--line);padding:20px 0 28px;display:flex;gap:15px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute)}
+footer a{color:var(--sub);text-decoration:none}
+footer a:hover{text-decoration:underline}
+.links{display:flex;gap:17px;flex-wrap:wrap}
+</style>
+<style>
+.sourcegrid{display:grid;grid-template-columns:clamp(210px,20%,285px) 1fr;gap:var(--gap)}
+.sourcepick{padding:14px;display:flex;flex-direction:column;gap:4px}
+.sourcepick b{font-size:13px;color:var(--mute);margin:6px 12px 3px}
+.sourcepick button{display:flex;align-items:center;text-align:left;gap:12px;padding:12px;border-radius:10px;font-weight:550}
+.sourcepick button:hover{background:#f3f7f7}
+.sourcepick button[aria-pressed=true]{background:var(--mint);color:var(--green)}
+.sourcepick .ico:last-child{width:15px;margin-left:auto}
+.record{padding:24px 26px}
+.record .line{align-items:flex-start}
+.record h2{font-size:24px}
+.record .lead{font-size:14px;color:var(--sub);margin-top:8px}
+.sourcebody{display:grid;grid-template-columns:minmax(210px,36%) minmax(0,1fr);gap:28px;margin:22px 0}
+.sourcebody .art{aspect-ratio:1.8;border-radius:11px}
+.sourcebody blockquote{font-size:18px;line-height:1.6;font-weight:550;margin:16px 0 5px}
+.insight{font-size:14px;padding:12px 16px;border-radius:10px;color:#255448;background:#eef8f4;line-height:1.65}
+.fields{min-width:0;font-size:14px}
+.fields>div{display:grid;grid-template-columns:6em 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #e6ebec;align-items:baseline}
+.fields>div:first-child{padding-top:0}
+.fields dt{color:var(--mute)}
+.fields dd{overflow-wrap:anywhere;min-width:0}
+.tag{display:inline-block;background:var(--mint);color:var(--green);font-size:13px;line-height:1.45;border-radius:6px;padding:3px 7px;margin:1px 4px 1px 0}
+.record details{margin-top:15px;font-size:14px}
+pre{line-height:1.7;background:#f4f6f7;border-radius:10px;padding:14px;white-space:pre-wrap}
+.note{font-size:14px;color:var(--sub);background:#f4f7f7;padding:14px 16px;border-radius:10px}
+.note b,.insight b{margin-right:10px;color:var(--ink)}
+.engine{padding:25px 28px}
+.engine .line{flex-wrap:wrap}
+.timeline{display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0 22px;position:relative;isolation:isolate;gap:5px}
+.timeline:before{content:"";height:2px;background:var(--line);position:absolute;top:16px;left:10%;right:10%;z-index:-1}
+.timeline button{display:flex;align-items:center;flex-direction:column;font-size:14px;color:var(--sub);gap:8px}
+.timeline button i{font-weight:600;background:#f1f5f5;color:var(--mute);border-radius:50%;display:grid;place-items:center;width:34px;height:34px;font-size:14px;font-style:normal;outline:4px solid white}
+.timeline button[aria-pressed=true],.timeline button:hover{font-weight:650;color:var(--green)}
+.timeline button[aria-pressed=true] i{background:var(--green);color:white}
+.timeline .passed i{background:var(--mint);color:var(--green)}
+.phase{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-bottom:19px;border-radius:12px;background:#f3f7f6;padding:20px 0}
+.phase>div{padding:0 22px}
+.phase>div+div{border-left:1px solid var(--line)}
+.phase h3,.consumebody h3{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:16px}
+.phase p,.consumebody p{font-size:14px;color:var(--sub)}
+.phase .ico{color:var(--green)}
+.phase div:last-child .ico{color:var(--blue)}
+.phase small{display:block;margin-top:6px}
+.labelline{color:var(--sub);font-size:14px}
+.labelline b{color:var(--ink);margin-right:10px}
+.consumebody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);margin-top:22px;align-items:center;gap:30px}
+.artboard{display:flex;flex-direction:column;gap:11px;min-width:0}
+.artboard svg{width:100%;border-radius:12px;height:auto}
+.artboard .line{gap:8px}
+.artboard .seg{background:#edf0f2}
+.artboard .seg button{font-size:13px;padding:7px 13px}
+.consumelist{display:grid;gap:8px}
+.consumelist button{text-align:left;display:flex;align-items:center;gap:13px;line-height:1.5;border:1px solid var(--line);padding:12px 14px;border-radius:12px;width:100%;font-size:14px}
+.consumelist button[aria-pressed=true]{border-color:#9083d5;background:#f7f6ff}
+.consumelist button>span:nth-child(2){flex:1}
+.consumelist small{display:block;margin-top:3px;color:var(--sub)}
+.consumelist .ico:last-child{width:16px}
+.consumelist .pickinfo{padding:12px 15px;background:#f7f6ff;border-radius:11px;font-size:14px;line-height:1.7}
+.road{padding:26px;display:grid;grid-template-columns:repeat(5,1fr);gap:28px}
+.road section{position:relative}
+.road section:not(:last-child):after{content:"";position:absolute;left:42px;right:-19px;top:16px;border-top:1px dashed #93bbaf}
+.mnum{display:inline-flex;font-size:14px;font-weight:650;align-items:center;justify-content:center;background:var(--mint);color:var(--green);border-radius:10px;width:34px;height:34px;margin-bottom:10px}
+.road p{font-size:14px;color:var(--sub);margin-top:9px}
+.priority{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.priority div{padding:20px 24px}
+.priority p{margin-top:10px;font-size:14px;color:var(--sub)}
+.priority .ico{color:var(--green)}
+.meta{font-size:13px;color:var(--sub);white-space:nowrap}
+@media screen and (max-width:1280px){
+.wrap{width:94%}.nodes{column-gap:56px}.node{padding:14px;gap:8px}.node .heading{font-size:16px;gap:7px}.node .ni{width:30px;height:30px;border-radius:8px}.node .ni .ico{width:19px;height:19px}.node .out{font-size:12px}.map{padding:22px 21px 0}.lane.bottom span{display:none}.storybody{padding:17px 18px 0}.stepactions{padding:16px 18px}.layout{gap:15px}.brand span{font-size:13px}.nav{gap:25px}
+}
+@media screen and (max-width:1130px){
+.layout{grid-template-columns:1fr}.story{display:grid;grid-template-columns:30% 1fr;grid-template-rows:auto 1fr auto;align-items:start}.storytop{grid-row:1;grid-column:1;padding:16px 18px 12px}.story .art{grid-row:2/4;grid-column:1;align-self:center;margin-bottom:17px}.storybody{grid-column:2;grid-row:1/3;padding:16px 20px 0 6px;gap:6px}.stepactions{grid-row:3;grid-column:2;padding:12px 20px 16px 6px}.storybody .example{padding:9px 12px}.example b{display:inline;margin-right:10px}.map{min-height:505px;grid-template-rows:auto minmax(137px,1fr) 80px minmax(137px,1fr) 60px}.node{gap:7px}.node .copy{font-size:14px}.lane{margin-bottom:15px}.brand span{display:none}.road{gap:20px}.intro{margin:25px 0 20px}.node .out{font-size:13px}.story .art{aspect-ratio:1.65}.engine{padding:20px}.record{padding:20px}
+}
+@media screen and (max-width:900px){
+.intro{flex-wrap:wrap;gap:12px}.sourcegrid{grid-template-columns:1fr}.sourcepick{flex-direction:row;flex-wrap:wrap;gap:4px;padding:10px}.sourcepick b,.sourcepick .ico:last-child{display:none}.sourcepick button{font-size:14px;padding:8px;gap:6px}.sourcepick .ico{width:16px}.consumebody{grid-template-columns:1fr;gap:14px}.road{grid-template-columns:1fr;gap:0;padding:12px 22px}.road section{display:grid;grid-template-columns:45px 1fr;align-items:center;padding:12px 0}.road section:not(:last-child):after{display:none}.road section+section{border-top:1px solid var(--line)}.mnum{grid-row:span 2;margin:0}.road p{margin-top:4px}.btn{font-size:13px}.story{grid-template-columns:37% 1fr}.top .wrap{gap:14px}.nav{gap:18px}.phase>div{padding:0 15px}.caption{flex-wrap:wrap}.node .copy{font-size:13px}.node .out .ico:first-child{display:none}.node .num{display:none}.node .heading{font-size:15px}.node .out{font-size:12px}.map{padding-inline:16px}.node{padding:12px}.blockhead{flex-wrap:wrap;gap:7px}
+}
+@media screen and (max-width:760px){
+.wrap{width:92%}.top .wrap{display:grid;grid-template-columns:1fr auto;gap:0;padding-top:12px}.nav{grid-row:2;grid-column:1/3;justify-content:space-between;height:47px;gap:5px;margin-top:5px}.nav a{font-size:14px}.brand{gap:8px}.brand svg{width:30px;height:30px}.brand strong{font-size:19px}.brand span{display:inline;font-size:12px;padding-left:8px}.intro{margin:20px 0 17px}.intro p{font-size:14px;margin-top:7px}.seg button{padding:7px 13px;font-size:13px}
+.map{display:flex;flex-direction:column;gap:0;min-height:0;padding:18px}.wires{display:none}.nodes{display:flex;flex-direction:column;gap:0}.node{padding:13px 15px;gap:4px}.node .heading{font-size:16px}.node .copy br{display:none}.node .copy br:after{content:" "}.node .copy{font-size:14px}.node .copy,.node .out{padding-left:37px}.node .out{border:0;padding-top:0;font-size:13px}.node .num{display:inline}.node .out .ico:last-child{display:block}.lane{align-self:stretch;margin-bottom:14px;gap:10px}.lane.bottom{align-self:start;margin:24px 0 12px}.lane span,.lane em{font-size:12px}.lane em{display:none}.lane h2{font-size:17px}.mflow{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--tone);font-size:12px;padding:8px 0}.nodes .mflow:last-child{padding:12px 0 0}.mflow .ico{width:16px;height:16px}.story{display:flex;scroll-margin-top:0;align-items:stretch}.storytop{padding:17px 18px 14px}.story .art{margin-bottom:0;align-self:stretch;aspect-ratio:2}.storybody{padding:16px 18px 0;gap:11px}.stepactions{padding:15px 18px 18px}.storybody .example{padding:12px}.storybody h3{font-size:19px}.story .return{display:inline-flex}.caption{font-size:12px;margin-top:12px}.blockhead{margin-top:26px}.sourcebody,.priority,.phase{grid-template-columns:1fr;gap:14px}.sourcebody{margin:14px 0}.sourcebody .art{aspect-ratio:2.1}.sourcebody blockquote{font-size:16px;margin-top:10px}.phase>div+div{border-left:none;border-top:1px solid var(--line);padding-top:14px}.record,.engine{padding:17px}.record h2{font-size:20px}.record .line{flex-wrap:wrap;gap:4px}.fields>div{grid-template-columns:5em 1fr}.timeline button{font-size:12px}.timeline{margin-top:15px}.timeline button i{width:29px;height:29px;font-size:12px}.timeline:before{top:14px}.consumebody{gap:18px}.priority div{padding:17px}.meta{white-space:normal}.map[data-mode=use] .nodes.make,.map[data-mode=use] .lane.make,.map[data-mode=make] .use{display:none}.map[data-mode=use] .lane.bottom{margin-top:0}.map .lane.bottom span{display:inline}.story .dots{gap:2px}.btn{padding:8px 11px}.panel{border-radius:14px}
+table,tbody,tr,td,th{display:block}thead{display:none}tbody tr{padding:14px 17px}tbody tr+tr{border-top:1px solid var(--line)}tbody th,tbody td{padding:4px 0;border:0}tbody th{font-size:16px}tbody td:before{content:attr(data-h);font-size:12px;font-weight:600;color:var(--green);display:block}footer{margin-top:26px}.links{gap:12px}h2{font-size:19px}
+}
+@media screen and (min-width:761px){.story .return{display:none}}
+@media screen and (max-width:395px){.brand span{display:none}.seg button{padding:7px 9px}.story .dots{gap:0}.story .btn{padding:7px}.nav a{font-size:13px}.sourcepick button{font-size:13px}.map{padding:14px}.lane span{font-size:11px}.node .copy{font-size:13px}}
+</style>
+<style>
+.mpanel{padding:0 23px}
+.mrow{display:grid;grid-template-columns:1fr repeat(4,1.24fr) 1.55fr;align-items:stretch;gap:28px;padding:23px 0}
+.mrow+.mrow{border-top:1px solid var(--line)}
+.mrole{display:flex;flex-direction:column;align-items:start;gap:7px;font-size:16px;color:var(--tone)}
+.mrole b{font-size:15px}
+.mrole small{font-size:13px}
+.mstep{position:relative;min-width:0}
+.mstep h3,.notes3 h3{font-size:15px}
+.mstep p,.notes3 p{font-size:14px;line-height:1.65;color:var(--sub);margin-top:7px}
+.mstep .ico{position:absolute;right:-22px;width:16px;height:16px;top:3px;color:#8ea5a7}
+.mpass{padding:11px 14px;border-radius:10px;background:color-mix(in srgb,var(--tint) 55%,white);margin:-6px 0}
+.mpass h3{font-size:13px;color:var(--tone)}
+.mpass p{margin-top:4px;font-size:13px}
+.notes3{display:grid;grid-template-columns:repeat(3,1fr);gap:19px}
+.notes3 section{border-left:3px solid #aabbc1;padding:1px 12px 1px 16px}
+#deeper{font-size:13px;display:inline-flex;align-items:center;gap:3px;color:var(--green);justify-content:center;text-decoration:none;margin:0 auto 14px;font-weight:600}
+#deeper .ico{width:14px}
+#deeper:hover{text-decoration:underline}
+@media screen and (max-width:1220px){.mrow{grid-template-columns:.83fr repeat(4,1.1fr) 1.35fr;gap:24px}.mstep .ico{right:-19px}.mstep p{font-size:13px}.mpanel{padding:0 17px}}
+@media screen and (max-width:1130px){#deeper{grid-row:4;grid-column:2;justify-self:start;margin-left:6px}.nav{gap:20px}}
+@media screen and (max-width:960px){
+.mrow{grid-template-columns:repeat(4,1fr);gap:14px 25px}.mrole,.mpass{grid-column:1/-1}.mrole{flex-direction:row;align-items:center;gap:10px}.mpass{display:flex;gap:12px;align-items:baseline;margin:0}.mpass h3{flex-shrink:0}.mrole b{font-size:17px}.mpass p{margin:0}.notes3{grid-template-columns:1fr}.nav{gap:12px}.top .wrap{gap:10px}.brand span{display:none}}
+@media screen and (max-width:760px){
+.mrow{display:flex;flex-direction:column;padding:17px 0;gap:14px}.mrole{flex-wrap:wrap}.mrole b{font-size:16px}.mstep p{margin:3px 0 0;font-size:14px}.mstep{padding-left:15px;border-left:2px solid var(--tint)}.mstep .ico{display:none}.mstep.mpass{border:0;display:block}.mpass p{font-size:13px}.nav{gap:5px}.nav a{font-size:clamp(11px,3.35vw,14px)}.top .wrap{gap:0}#deeper{margin:0 auto 15px}}
+@media print{
+#deeper{display:none}
+.mrow{padding:22px 0}
+.notes3{margin-top:18px}
+@page{@bottom-left{content:"通感    /    灵感库产品架构                                     2026.12.16";font:11px "Heiti SC",sans-serif;color:#60757e}@bottom-right{content:counter(page)"   /   "counter(pages);font:11px Arial;color:#60757e}}
+}
+</style>
+<style>
+.probe .withpeer{border-top:1px solid #d8d1f3;margin-top:8px;padding-top:8px}
+@media print{#goPair{display:none}}
+/* 3 个时机共用一套素材。 */
+.mix{--tone:#9d5012;--tint:#ffeed7;--edge:#e9ceb3}
+.map{grid-template-rows:36px repeat(2,minmax(110px,1fr) 61px) minmax(110px,1fr) 47px;padding:18px 24px 0;min-height:555px}
+.map:before{background:linear-gradient(180deg,#d5f1e650,transparent 29%,#e7e2ff44 55%,transparent 68%,#fff0d655)}
+.lane{margin:0 0 12px}
+.lane.bottom,.lane.last{margin:0;align-self:center;justify-self:start}
+.lane.last{grid-column:1;grid-row:5}
+.nodes.mix{grid-row:6}
+.node{padding:12px 15px;gap:7px}
+.node .ni{width:30px;height:30px;border-radius:8px}
+.node .ni .ico{width:18px;height:18px}
+.node .heading{font-size:clamp(15px,1.15vw,18px);gap:8px}
+.node .copy{line-height:1.55;font-size:clamp(13px,.99vw,15px)}
+.node .num{font-size:12px;font-weight:550}
+#map[data-mode=make] .mix,#map[data-mode=make] .edge1,#map[data-mode=make] .edge2,#map[data-mode=use] .mix,#map[data-mode=use] .edge0,#map[data-mode=use] .edge2,#map[data-mode=mix] .make,#map[data-mode=mix] .edge0,#map[data-mode=mix] .edge1{opacity:.28}
+#map[data-mode=mix] .use .node:not([data-step="5"]){opacity:.64}
+#map[data-mode=mix] .use .node:hover,#map .nodes button.node:hover{opacity:1}
+.mapend{grid-column:1;grid-row:7;display:flex;justify-content:center;gap:8px;align-items:center;font-size:13px;color:#774c23;text-align:center;line-height:1.4}
+.mapend .ico{width:15px}
+#tryPair{margin:1px 18px 0;background:#fff4e5;color:#8b4513;border:1px solid #edcfac}
+#tryPair:hover{background:#ffebce}
+#deeper{margin:10px auto 14px}
+.story .art{aspect-ratio:2.12}
+.artpair{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:3px;background:white;height:100%}
+.artpair>div{overflow:hidden}
+.artpair b,.join{border-radius:50%;background:#fff;color:#203d4b;display:grid;place-items:center;font-weight:500;box-shadow:0 1px 7px #031a2530;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:30px;width:30px;font-size:22px;z-index:2}
+.storybody{gap:10px;padding-top:14px}
+.storybody h3{font-size:19px}
+.stepactions{padding:13px 18px;gap:6px}
+.dots{gap:2px}.dots button{padding:10px 1px}.dots button:after{width:6px;height:6px}.dots button[aria-pressed=true]:after{width:14px}
+.nav{gap:clamp(14px,2.15vw,36px)}
+.blurb{display:flex;gap:15px;padding:17px 21px;margin:20px 0 0;background:#eaf3f1;border-radius:13px;line-height:1.7;font-size:14px;color:#345453}
+.blurb b{white-space:nowrap}
+.mrole b{line-height:1.45}.mrole>small{font-size:12px}.mstep h3{line-height:1.5}
+#breakdown .mrow{padding-block:20px}
+#mixpaper{display:none}
+.workspace{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:var(--gap);align-items:start}
+.pairbox,.notebook,.shelf{padding:22px}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;position:relative;margin:20px 0}
+.paircard{min-width:0}
+.paircard .art{aspect-ratio:2.15;border-radius:12px;margin:12px 0 13px}
+.newart{background:#554480;color:white;display:flex;gap:10px;align-items:center;justify-content:center}
+.newart .ico{width:34px;height:34px}
+.paircard h3{font-size:17px;line-height:1.55;margin-bottom:4px;overflow-wrap:anywhere}
+.paircard .selector{max-width:68%}
+.join{top:35%;width:36px;height:36px;font-size:23px;color:var(--green);border:1px solid var(--line);box-shadow:0 2px 6px #2948430a}
+.swap{display:inline-flex;color:var(--sub);font-size:13px;gap:5px;align-items:center;flex-shrink:0}
+.swap .ico{height:16px;width:16px}.swap:hover{color:var(--green)}
+.bases,.probe{line-height:1.6;font-size:14px;margin-top:10px}
+.bases{color:var(--sub)}.bases b,.probe b{display:block;font-size:12px;color:var(--green);margin-bottom:2px}
+.probe{padding:12px 13px;background:#f2f0fe;border-radius:10px}.probe b{color:var(--blue)}.probe small{display:block;font-size:12px;margin-top:6px}
+.toolbottom,.continue{font-size:14px;color:var(--sub);gap:14px;border-top:1px solid var(--line);padding-top:14px}
+.continue{padding-top:11px;border:0}.continue .btn{font-size:13px;padding:7px 13px}
+.notebook{border-top:4px solid #e0b068}
+.notebook h2{margin:3px 0}
+#mine{background:repeating-linear-gradient(transparent 0 32px,#e1e9e9 32px 33px);border:0;font:16px/33px var(--font);color:var(--ink);width:100%;resize:vertical;padding:0;margin:16px 0 8px;outline-offset:4px}
+#mine:focus-visible{outline:2px solid #1a957b}
+#mineMeta{margin-bottom:18px}
+#hintarea{padding:13px 15px;color:#754013;background:#fff4e6;border-radius:10px;margin-top:14px;font-size:14px}
+#hintarea b{display:block;font-size:12px;margin-bottom:4px}
+#result:not(:empty){margin-top:10px;color:var(--green);font-size:14px;overflow-wrap:anywhere}
+.shelf{margin-top:18px}
+.shelf>div.line,.notebook>.line,.tooltop,.continue,.kept,.kept .row{flex-wrap:wrap}
+.shelf h2{font-size:18px}
+#shelf{margin-top:10px}
+.kept{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;overflow-wrap:anywhere}
+.kept>div:first-child{min-width:0;flex:1 1 300px}
+.kept+.kept{border-top:1px solid var(--line)}.kept small{display:block;margin-top:5px}
+.kept details{color:var(--sub);font-size:13px}
+.kept summary{justify-content:flex-start;color:var(--green)}
+.kept summary:after{font-size:15px}
+#mixlive{scroll-margin-top:18px}
+@media screen and (max-width:1340px){
+ .map{padding:15px 19px 0}.node{padding:11px 12px}.node .heading{font-size:15px;gap:6px}.node .ni{width:27px;height:27px}
+ .node .copy{font-size:13px}.lane h2{font-size:16px}.lane.bottom span{display:none}
+ .story .art{aspect-ratio:2.3}.stepactions .solid{padding:9px 11px}
+}
+@media screen and (max-width:1130px){
+ .nav{gap:19px}.top .wrap{gap:12px}
+ #tryPair{grid-column:1;grid-row:4;margin:0 17px 15px}
+ #deeper{grid-column:2;grid-row:4;margin:4px 0 15px 6px}
+ .story .art{aspect-ratio:1.75}
+ .storybody{gap:6px}.stepactions{padding:12px 19px 12px 4px}
+ .node .num{display:inline}.node .heading{font-size:16px}
+ .workspace{grid-template-columns:minmax(0,1fr) 314px;gap:14px}
+ .pairbox,.shelf,.notebook{padding:17px}.pairs{gap:26px}
+ #lenses button{padding:8px 10px}
+}
+@media screen and (max-width:960px){
+ .nav{gap:13px}.nav a{font-size:14px}
+ .workspace{grid-template-columns:1fr}
+ .map{padding-inline:14px}
+ .nodes{column-gap:48px}.node .num{font-size:10px}.node .heading{font-size:14px;gap:5px}
+ .node .copy{font-size:12px}.lane h2{font-size:15px}
+ .storytop h2{font-size:14px}
+ .story .art{aspect-ratio:1.85}
+}
+@media screen and (max-width:760px){
+ .nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:8px;height:76px}
+ .nav a{justify-content:center;font-size:14px}
+ .nav a[aria-current]::after{width:60%;left:20%}
+ .lane,.lane.bottom,.lane.last{align-self:stretch;margin:16px 0 12px}.lane.make{margin-top:0}
+ .map{padding:17px}.map .node{padding:12px 14px}
+ .map .node .copy{font-size:13px;padding-left:33px}.node .heading{font-size:16px}.node .num{font-size:12px}
+ #map[data-mode=make] .mix,#map[data-mode=mix] .make,#map[data-mode=mix] .use,#map[data-mode=use] .mix,#map:not([data-mode=all]):not([data-mode=mix]) .mapend{display:none}
+ .mapend{font-size:12px;text-align:left;margin-top:10px}
+ .storytop h2{font-size:16px}
+ .story .art{aspect-ratio:2}.storybody{gap:9px}.stepactions{padding:16px 17px}
+ .story .dots{display:none}
+ #deeper{margin:10px auto 14px}
+ #tryPair{margin:0 17px 3px}
+ .blurb{flex-direction:column;gap:4px}
+ .tooltop{justify-content:center;gap:14px}
+ .pairs{gap:18px}.paircard .line{flex-wrap:wrap;gap:2px}
+ .paircard .selector{max-width:100%;width:100%}.paircard .selector select{font-size:13px;padding:6px 20px 6px 7px}
+ .swap{padding:5px 1px;margin-top:4px}.paircard .art{margin:5px 0 9px;aspect-ratio:1.25}
+ .join{width:25px;height:25px;top:130px;font-size:16px}
+ .paircard h3{font-size:15px}.bases,.paircard small,.probe{font-size:12px}
+ .probe{padding:9px}.toolbottom{flex-wrap:wrap}.toolbottom p{font-size:13px}
+ .newart{font-size:12px;flex-direction:column;gap:3px}
+ .notebook>.line{gap:6px}.notebook .btn{font-size:13px}
+ #lenses button{padding:7px 8px}
+ .modes{flex-wrap:wrap}
+}
+@media screen and (max-width:390px){
+ #lenses button{font-size:12px;padding:6px 5px}
+ .pairbox,.notebook,.shelf{padding:13px}
+ .nav a{font-size:13px}
+}
+</style>
+<style>
+.nav{gap:clamp(15px,1.65vw,31px)}
+.boardgrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,25vw,370px);gap:18px;align-items:start}
+.boardPanel{overflow:hidden}
+.boardTools,.boardFoot,.slabel,.linkrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.boardTools,.boardFoot{padding:13px 17px;flex-wrap:wrap}
+.boardTools .seg button,.boardTools .btn{font-size:13px;padding:7px 12px}
+#pool{width:165px}
+.viewport,.printNet{position:relative;overflow:auto;background-color:#f7faf9;background-image:radial-gradient(#cfdcda 1px,transparent 1.05px);background-size:18px 18px;border-block:1px solid var(--line);overscroll-behavior:contain}
+.viewport{height:clamp(425px,54vh,548px)}
+#surface{margin:0 auto;overflow:hidden;position:relative}
+.plane,.paperStage{position:relative;isolation:isolate}
+#threads,.paperStage>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.slip{position:absolute;left:0;top:0;border:1px solid #b9d6d0;box-shadow:0 3px 7px #163b3310,0 1px 2px #163b3308;border-radius:13px;width:202px;height:148px;padding:12px;background:white;cursor:grab;text-align:left;display:flex;flex-direction:column;gap:6px;user-select:none;touch-action:none;--color:#087765;overflow:hidden}
+.slip.thought{background:#fff9ec;border-color:#ead2a9;--color:#925016}
+.slip.work{background:#f8f7ff;border-color:#cbc4e9;--color:#5645ad}
+.slip:hover,.slip[aria-pressed=true]{border-color:var(--color);box-shadow:0 0 0 1px var(--color),0 5px 13px #14333116;z-index:1}
+.slip[aria-pressed=true]{outline:3px solid #117b6826;outline-offset:2px}
+.slip.moving{z-index:4;cursor:grabbing;box-shadow:0 10px 30px #173f4530}
+.slabel{font-size:12px;line-height:18px;gap:6px;color:var(--color);font-weight:650;width:100%}
+.slabel .ico{width:16px;height:16px}
+.slabel span{margin-left:auto;color:#697675;font-weight:400}
+.slip>b{font-size:16px;white-space:nowrap;max-width:100%;text-overflow:ellipsis;overflow:hidden}
+.tileart{min-height:0;width:100%;border-radius:7px;overflow:hidden;flex:1}
+.tileart svg{width:100%;height:100%}
+.tilewords{font-size:14px;line-height:1.65;color:#4e5555;overflow-wrap:anywhere}
+.boardFoot{padding:10px 17px}
+.miniLegend{gap:17px;font-size:12px;color:var(--sub)}
+.miniLegend span:before{content:"";display:inline-block;width:19px;vertical-align:middle;border-top:2px solid #248777;margin-right:6px}
+.miniLegend span:nth-child(2):before{border-color:#7563bb}
+.miniLegend span:last-child:before{border-color:#a16621;border-top-style:dashed}
+.boardFoot button{min-width:28px;height:30px;font-size:17px;border:1px solid var(--line);border-radius:6px;color:var(--sub)}
+.boardFoot #fit{font-size:13px;min-width:55px}
+#guide{font-size:13px;line-height:1.5;padding:0 17px 12px;color:var(--sub)}
+#guide button{margin-left:14px}
+#inspector{padding:19px 20px;max-height:calc(clamp(425px,54vh,548px) + 150px);overflow:auto;scrollbar-width:thin}
+#inspector h2{margin:6px 0;overflow-wrap:anywhere}
+#inspector .tiny,.refsBar{font-size:13px;color:var(--mute)}
+#inspector .micro{font-size:14px;color:var(--sub);margin:8px 0 14px;overflow-wrap:anywhere}
+.reuse{width:100%;margin:0 0 15px}
+#inspector .seg{display:flex}
+#inspector .seg button{flex:1;padding:8px}
+.bucket{margin:17px 0 7px}
+.bucket>b{font-size:13px;color:var(--green)}
+.neighbor{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f4f7f7;padding:10px 12px;border-radius:9px;text-align:left;margin-top:6px;width:100%;font-size:14px;font-weight:550;overflow-wrap:anywhere}
+.neighbor:hover{background:#e3f3ef}
+.neighbor small{display:block;margin-top:3px;font-size:12px;font-weight:400;color:var(--sub)}
+.neighbor .ico{width:16px}.neighbor em{display:block;font-weight:600;font-size:12px;font-style:normal;color:#9a5719;margin-bottom:2px}
+.suggest{background:#fdf6e8}.suggest:hover{background:#f9e9c9}
+#moreChoice{margin-top:15px}
+.compose{display:flex;flex-direction:column;padding:16px;gap:4px;background:#f1f6f4;border-radius:11px;margin:18px 0;overflow-wrap:anywhere}
+.compose b{color:var(--green)}
+#relationText{font:inherit;width:100%;padding:10px 12px;resize:vertical;border:1px solid #bfcfce;border-radius:10px;margin:9px 0;display:block}
+.relButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.relButtons .primary,.relButtons .solid{grid-column:1/-1}
+.relButtons .btn{font-size:13px;padding:9px 5px}
+.refsBar{margin-top:30px;line-height:2}
+#boardPrint{display:none}
+#openNetwork{background:#087765;color:white;border-color:#087765}
+.netSummary{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:24px;padding:20px 23px}
+.netSummary h3{font-size:16px}
+.netSummary p{font-size:14px;color:var(--sub);margin-top:5px}
+.netSummary .ico{color:var(--green)}
+#deeper{margin-top:10px}.story #tryPair{margin-bottom:4px}
+.story .stepactions{padding:12px 16px}
+#board .intro p{max-width:840px}
+@media screen and (max-width:1300px){
+ .brand span{display:none}.top .wrap{gap:12px}.nav{gap:18px}.nav a{font-size:14px}
+ .boardgrid{grid-template-columns:minmax(0,1fr) 300px;gap:13px}
+ .boardTools{padding:12px}.boardTools .seg button{padding:7px 9px}
+ #inspector{padding:16px}
+}
+@media screen and (max-width:1030px){
+ .nav{gap:12px}.nav a{font-size:13px}.brand strong{font-size:18px}.brand svg{width:30px}
+ .boardgrid{grid-template-columns:1fr}.viewport{height:475px}
+ #inspector{max-height:none}.netlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
+ #inspector .reuse{width:auto}
+ .netlist .micro{grid-column:1/-1}
+ .boardTools .seg button{padding:7px 12px}
+}
+@media screen and (max-width:900px){
+ .top .wrap{display:grid;grid-template-columns:1fr auto;gap:0;padding-top:10px}
+ .nav{grid-row:2;grid-column:1/3;display:flex;justify-content:space-between;height:45px;gap:4px;margin-top:5px}
+ .nav a{font-size:14px}.brand span{display:inline}
+ .netSummary{gap:14px}
+}
+@media screen and (max-width:720px){
+ .nav{display:grid;grid-template-columns:repeat(4,1fr);height:78px;gap:1px}
+ .nav a{font-size:clamp(12px,3vw,14px);justify-content:center}
+ .nav a[aria-current]::after{width:60%;left:20%}
+ .boardTools,.boardFoot{padding:10px}.boardTools .seg,.boardTools .row{width:100%}
+ .boardTools .seg button{flex:1;padding:7px 4px}
+ .boardTools .row{justify-content:space-between}
+ .miniLegend{gap:10px}.miniLegend span:before{width:13px}
+ .viewport{height:352px}.netlist{display:block}
+ .netSummary{grid-template-columns:1fr;gap:12px}
+ .netSummary .ico{transform:rotate(90deg)}
+ .story #tryPair{margin-bottom:2px}
+ .refsBar{font-size:12px}#inspector .reuse{width:100%}
+}
+@media screen and (max-width:410px){.brand span{display:none}#pool{width:148px}}
+@media print{
+ #boardLive,.refsBar,#boardAnchor,.story #tryPair,#pairOnBoard,.netSummary,.nethead,#openNetwork{display:none!important}
+ #boardPrint{display:grid;grid-template-columns:830px 1fr;gap:35px;align-items:center}
+ .printNet{width:830px;height:445px;overflow:hidden;border-radius:12px;border:1px solid var(--line)}
+ .paperStage{width:886px;height:475px;transform:scale(.935);transform-origin:0 0}
+ .paperStage .slip{display:flex!important}
+ #boardPrint p{color:var(--sub);margin-top:14px;font-size:16px}
+ #board .blockhead{margin:18px 0 10px}#board td,#board th{padding:6px 11px}
+ #board .notes3{margin:12px 0 0}#board .notes3 p{font-size:13px}
+ #modules #breakdown .mrow{padding:9px 0}
+ #modules #breakdown .mrow .mstep p{font-size:12.5px}
+ #modules .mrole .iconbox{height:28px;width:28px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<div class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M4 12Q4 7 9 8L27 15Q31 16 29 21L20 36Q18 39 14 37L4 31Z" fill="#0a806d"/><path d="M14 7Q14 3 18 4L37 11V29L23 36 14 31Z" fill="#8f83e6"/><path d="M14 15 30 22 22 36 14 31Z" fill="#144e59"/><circle cx="31.4" cy="12" r="6.6" fill="#ffbd51"/><path d="M8 26c3-5 4 5 7-1s4-7 7-1 4 2 6-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><strong>通感</strong><span>跨媒介创作 Agent</span></div>
+<nav class="nav" aria-label="章节"><a href="#overview">架构总览</a><a href="#board">关联白板</a><a href="#mix">灵感交叉</a><a href="#modules">模块拆解</a><a href="#sources">七种来源</a><a href="#journey">生产与消费</a><a href="#plan">建设与验收</a></nav>
+<button id="output" class="btn" aria-label="打印全图和全部章节"><i data-i="print"></i>打印全图</button>
+</div></header>
+<main class="wrap">
+<section id="overview" class="view">
+<div class="intro"><div><h1>灵感库产品架构</h1><p>从一段鼓点找到它启发过的画，再把当时的照片带回白板，试出下一种画法。</p></div>
+<div class="seg" id="modes" role="group" aria-label="突出显示链路"><button data-mode="all" aria-pressed="true">全链路</button><button data-mode="make">入库</button><button data-mode="use">取用</button><button data-mode="mix">交叉</button></div></div>
+<div class="layout">
+<div class="map panel" id="map" data-mode="all" aria-label="灵感入库、双向链接、白板探索与创作复用">
+<svg class="wires" id="wires" aria-hidden="true"></svg><svg class="wires" id="printwires" viewBox="0 0 1062 555" aria-hidden="true"></svg>
+<div class="lane make"><h2>入库</h2><span>保留原始片段与检索线索</span><em><i data-i="pointer"></i>点选节点，查看示例</em></div>
+<div class="nodes make" id="prod"></div>
+<div class="lane bottom use"><h2>发现与取用</h2><span>沿引用回看原件</span></div>
+<div class="nodes use" id="cons"></div>
+<div class="lane last mix"><h2>白板与创作</h2></div>
+<div class="nodes mix" id="inter"></div>
+<div class="mapend"><i data-i="undo"></i>收藏新想法时回到 02，保留出处。原素材也能反查“它启发了什么”</div>
+</div>
+<aside id="story" class="story panel">
+<div class="storytop"><h2>跟着一件素材走</h2><label class="selector"><select id="storySelect" aria-label="切换灵感样例"></select><i data-i="down"></i></label></div>
+<figure id="storyart" class="art" aria-label="来源示意插图"></figure>
+<div id="storybody" class="storybody" aria-live="polite"></div>
+<div class="stepactions"><button class="btn return" id="return">回到图中</button><button id="prev" class="iconbtn" aria-label="上一步"><i data-i="left"></i></button><div class="dots" id="dots"></div><button class="btn solid" id="next">下一步</button></div>
+<a class="btn" href="#board" id="openNetwork"><i data-i="network"></i>打开关联白板</a><a href="#mix" id="tryPair" class="more">试试这组搭配<i data-i="right"></i></a></aside>
+</div>
+<div class="caption"><span class="inline"><i data-i="info"></i>没有主题可从 04 随意开始。05 沿已有引用发现素材，07 试摆不产生引用，08 采用后才记录。</span><a class="more" href="#mix" id="toMix">试试不同的搭配<i data-i="right"></i></a></div>
+<div class="blockhead nethead"><h2>一条引用，两个方向</h2><a class="more" href="#board" id="boardAnchor">从鼓点看完整关系<i data-i="right"></i></a></div>
+<section class="netSummary panel">
+<div><h3>素材 · 鼓点录音</h3><p>第 0 至 15 秒，孩子记下“最后几个鼓点挨得很近”。打开这段声音，可以反查谁用过它。</p></div>
+<i data-i="bidir"></i><div><h3>联想 · 灯也在赶车</h3><p>取夜车照片的灯光、鼓点的疏密。两条原件因此有一次共同创作记录，可以再搭配。</p></div>
+<i data-i="bidir"></i><div><h3>画稿 · 雨夜回家的路</h3><p>沿用上次的想法，把最后两盏拉开。由画稿能沿想法追回两件出处，也能从中另开一次创作。</p></div></section>
+<div class="blockhead"><h2>三个时机，分别能发现什么</h2><p>白板、反向引用与再次搭配为产品设计建议。</p></div>
+<div class="panel"><div class="scroll"><table id="handoff"></table></div></div>
+<details class="basics panel"><summary>哪些内容跟着灵感保存，哪些跟着作品保存？</summary><div><p><b>灵感库</b>保留原件、出处、片段和孩子当时的感想。补充点评后沿用同一 ID，更新素材版本。标签注明用的是哪一版、根据什么生成。</p><p><b>画稿</b>保留这次采用的建议、素材 ID、片段位置和孩子改过的排列。比如同一段鼓点可以在这张画里排路灯，在下一张画里排窗户。两次改法都不改写原始录音。</p><p><b>新灵感</b>由孩子主动收藏，单独生成 ID。保留孩子自己的表达、素材之间的联系以及各自版本与片段。只看过或跳过的提议不进入个人收藏。</p><p><b>设计建议</b>在画稿里同时记录采用时的版本和参数。原素材被替换后，画稿仍保留原有配色和布局。能否回看历史原件取决于版本留存方案，首版规格尚未明确。</p></div></details>
+</section>
+<section class="view" id="board" hidden>
+<div class="intro"><div><h1>这段鼓点，后来启发了什么？</h1><p>选一张卡，从原件找用过它的想法，也可以从作品追回来源。把喜欢的卡带到一起，记下新的联系。</p></div><span class="meta" id="saveStatus" role="status">本机示例，默认展示预置关系</span></div>
+<div id="boardLive">
+<div class="boardgrid">
+<div class="panel boardPanel">
+<div class="boardTools">
+<div class="seg" id="scope" role="group" aria-label="查看关联范围"><button data-scope="0">整张白板</button><button data-scope="1">直接关联</button><button data-scope="2">再看一层</button></div>
+<div class="row"><label class="selector"><select aria-label="从库中添加或定位卡片" id="pool"></select><i data-i="down"></i></label><button class="btn" id="tidy">整理布局</button></div>
+</div>
+<div class="viewport" id="scrollboard" aria-label="可滚动的关联白板"><div id="surface"><div class="plane" id="plane"><svg id="threads" aria-hidden="true"></svg><div id="cards"></div></div></div></div>
+<div class="boardFoot"><div class="row miniLegend"><span>已引用</span><span>自己连线</span><span>搭配预览</span></div><span class="row"><button id="shrink" aria-label="缩小">−</button><button id="fit" aria-label="缩放到合适大小">适应</button><button id="grow" aria-label="放大">＋</button></span></div>
+<div id="guide" role="status"></div>
+</div>
+<aside id="inspector" class="panel"></aside>
+</div>
+<div class="caption"><span>卡片可拖动，也可用方向键移动。实线箭头从来源指向采用它的想法或画稿。示例关系可用于练习。</span><a class="more" href="#mix">两件素材随意交叉<i data-i="right"></i></a></div>
+</div>
+<div id="boardPrint"></div>
+<div class="blockhead"><h2>哪些关系可以留在灵感库？</h2><p>双向浏览来自同一条记录，改动一次，两端同步。</p></div>
+<div class="panel"><div class="scroll"><table id="relationRules"></table></div></div>
+<div class="blockhead"><h2>从一段声音继续创作</h2><p>白板保存探索过程，画布保留作品的实际改动。</p></div>
+<div class="notes3"><section><h3>找回原片段</h3><p>从画稿点开灯的排列，经“灯也在赶车”回到鼓点的第 0 至 15 秒。原件、版本或权限发生变化时，保留出处并说明哪段打不开。</p></section><section><h3>找到一起用过的素材</h3><p>同一个想法引用了夜车照片和鼓点。下次打开鼓点，可以找回那张照片。两者只在这个想法里搭配过，换个情境仍能有别的用法。</p></section><section><h3>换个搭配继续试</h3><p>从原录音或上次的想法出发，加入另一条摘录。新画稿独立保存，旧画稿里的路灯不会跟着移动。</p></section></div>
+<div class="refsBar">交互参考　<a target="_blank" rel="noopener" href="https://obsidian.md/help/plugins/backlinks">Obsidian 反向链接</a>　<a target="_blank" rel="noopener" href="https://obsidian.md/help/plugins/canvas">白板</a>　<a target="_blank" rel="noopener" href="https://obsidian.md/help/plugins/graph">局部关系图</a>　<span>采用通感的样例和引用规则，白板独立运行。</span></div>
+</section>
+<section class="view" id="mix" hidden>
+<div class="intro"><div><h1>两件素材，会让你想到什么？</h1><p>换一个主题再看原件。预写的观察和联想可以跳过，只有自己保存的想法和画稿会建立引用。</p></div><a class="btn" href="#board" id="pairOnBoard">把这组带回白板<i data-i="right"></i></a></div>
+<div id="mixlive">
+<div class="workspace">
+<div class="panel pairbox">
+<div class="line tooltop"><div class="seg" id="lenses" role="group" aria-label="创作情境"><button data-lens="0">随意看看</button><button data-lens="1">快迟到了</button><button data-lens="2">舍不得离开</button></div><button class="btn" id="shuffle"><i data-i="shuffle"></i>随机换一组</button></div>
+<div id="pairs" class="pairs"></div>
+<div class="line toolbottom"><p id="mixhint"></p><button id="lensBtn" class="btn"><i data-i="eye"></i>再看一眼</button></div>
+<div class="line continue"><span>保留左边，换个角度找右边</span><div class="row"><button class="btn" id="near">找相似</button><button class="btn" id="far">找反差</button></div></div>
+</div>
+<div class="panel notebook"><div class="line"><h2>我想到……</h2><button id="tip" class="more">给我一点提示</button></div>
+<div id="hintarea" aria-live="polite" hidden></div>
+<textarea id="mine" aria-label="我的联想" rows="3" placeholder="写下你发现的联系，哪怕只是一句话。"></textarea>
+<p class="muted" id="mineMeta"></p>
+<div class="line"><button class="btn" id="draftBtn">留在画稿</button><button class="btn solid" id="collect">另存为新灵感</button></div>
+<div id="result" role="status"></div>
+</div>
+</div>
+<section class="shelf panel"><div class="line"><h2>这次留下了什么</h2><small id="shelfState">已保存内容仅留在本机浏览器，不同步到其他设备。</small></div><div id="shelf"></div></section>
+</div>
+<div id="mixpaper" class="panel"></div>
+<div class="blockhead"><h2>孩子随时可以开始，也随时可以换一个</h2><p>新增设计建议</p></div>
+<div class="panel"><div class="scroll"><table id="routes"></table></div></div>
+<div class="blockhead"><h2>怎样知道交叉真的激发了创作？</h2></div>
+<div class="notes3">
+<section><h3>先看有没有自己的想法</h3><p>不指定主题，先并置。观察孩子是否主动指出联系、开始画，或保留其中一个再试。动作也算表达。</p></section>
+<section><h3>再看提示带来了什么</h3><p>分别试主题推荐、随机并置、随机后按需提示。记录提示前后的想法、改动与打断，不把采纳建议当作唯一成功。</p></section>
+<section><h3>最后看新想法能否继续用</h3><p>从新收藏追溯到两条原片段。换一个搭配，确认原件和旧画稿都没被改写。单次试玩只用于发现问题。</p></section>
+</div>
+</section>
+<section class="view" id="modules" hidden>
+<div class="intro"><div><h1>从保留素材到产生新灵感</h1><p>灵感库管原件、标签和引用。白板承接发现与试摆，创意 Agent 按需提示，画布保留孩子的实际改动。</p></div><a class="more" href="#sources">对照七种来源的记录<i data-i="right"></i></a></div>
+<div class="mpanel panel" id="breakdown"></div>
+<div class="blockhead"><h2>三处容易混淆的交接</h2><p>产品设计建议</p></div>
+<div class="notes3">
+<section><h3>录了语音，能不能按原话搜索？</h3><p>保留录音就能回听。要靠原话搜索，还需可用的转写或手填点评。建议把转写单独保存，允许孩子校对，保留录音供核对。</p></section>
+<section><h3>有了标签，为什么还要存原件？</h3><p>“蓝紫配色”能帮忙找图。真正取色还要读取图像。建议候选逐条说明可执行的操作，取用时再确认文件能读、外链能打开。</p></section>
+<section><h3>白板上的每条线都要进作品吗？</h3><p>摆在一起属于探索，手动连线只表达孩子自己的联系。实际采用才记录作品引用，主动收藏另建灵感。移除连线不删除原件或画稿。</p></section>
+</div>
+</section>
+<section id="sources" class="view" hidden>
+<div class="intro"><div><h1>七种原始来源，取用时还能发现什么</h1><p>保存原始片段和出处，查看它曾经用在哪些想法和作品里。选择“在白板查看”可继续搭配。</p></div><a class="more" href="#overview">带着这条灵感看总图<i data-i="right"></i></a></div>
+<div class="sourcegrid"><nav class="panel sourcepick" id="pick" aria-label="选择来源"></nav><article class="panel record" id="record" aria-live="polite"></article></div>
+<div class="blockhead"><h2>七个入口的保存与取用边界</h2><p>所有入口均可补充点评，原文与个人感受分开保存。</p></div>
+<div class="panel"><div class="scroll"><table id="matrix"></table></div></div>
+</section>
+<section class="view" id="journey" hidden>
+<div class="intro"><div><h1>从检索线索到作品引用</h1><p>从原件反查过去的用法，或从画稿按引用回到原件。标签变化影响检索，已经确认的引用依然保留。</p></div><span class="meta">需求示例，未连接实际检索服务</span></div>
+<section class="panel engine">
+<div class="line"><h2>孩子改了点评，哪些词还能搜到？</h2><small>夜车照片　insp_006</small></div>
+<div id="timeline" class="timeline" role="group" aria-label="切换生产状态"></div>
+<div id="phasebox" aria-live="polite"></div>
+</section>
+<div class="blockhead"><h2>同一个灵感库，三种取用方式</h2><p>画稿示例《雨夜回家的路》</p></div>
+<section class="panel engine">
+<div class="line"><span class="printline">孩子通过搜索打开详情。Agent 按创作意图寻找素材。回看草稿时可用已知 ID 直接取回原件。</span><div class="seg" id="roles" role="group" aria-label="切换消费场景"><button data-role="search">孩子搜索</button><button data-role="agent">Agent 取材</button><button data-role="back">草稿回看</button></div><span class="muted" id="route"></span></div>
+<div class="consumebody"><div id="consumer" aria-live="polite"></div><div class="artboard" id="artboard"></div></div>
+</section>
+<div class="blockhead"><h2>取用过程遇到中断怎么办</h2></div>
+<div class="panel"><div class="scroll"><table id="fallback"></table></div></div>
+</section>
+<section class="view" id="plan" hidden>
+<div class="intro"><div><h1>从素材找回作品，再试一次新搭配</h1><p>优先验证原件能否按 ID 读回、作品能否双向追溯，再观察孩子能否用旧想法发起下一次创作。</p></div><a href="https://github.com/york-zhouuu/cross-media-creation-agent/pull/2" target="_blank" rel="noopener" class="btn">查看 PR #2 <i data-i="external"></i></a></div>
+<div class="panel road" id="road"></div>
+<div class="blockhead"><h2>目标与原型还有哪些差距</h2><p>M0 至 M4 沿用原规划。新增的白板、双向链接和消费时特质生产仍需在产品中验证。</p></div>
+<div class="panel"><div class="scroll"><table id="gaps"></table></div></div>
+<div class="blockhead"><h2>建议优先确认的产品选择</h2></div>
+<div class="priority" id="decisions"></div>
+<div class="blockhead"><h2>需求与样例依据</h2></div>
+<div class="panel"><div class="scroll"><table id="refs"></table></div></div>
+</section>
+<footer><span>通感　灵感库产品架构 · 探索版　2026 年 12 月 16 日</span><div class="links" id="links"></div></footer>
+</main>
+<script>
+"use strict";
+const samples=[
+ {
+  "source": "local_audio",
+  "inspiration": {
+   "inspiration_id": "insp_001",
+   "version": 1,
+   "type": "music",
+   "source": "local_audio",
+   "material": {
+    "audio_ref": "audio/drums.m4a"
+   },
+   "fragments": [
+    {
+     "start_ms": 0,
+     "end_ms": 15000
+    }
+   ],
+   "note": "最后几个鼓点挨得很近",
+   "created_at": "2026-12-08T10:00:00+08:00",
+   "occurred_at": null,
+   "location": null
+  },
+  "tags": [
+   {
+    "tag": "鼓点节奏",
+    "basis": "来自音频"
+   },
+   {
+    "tag": "先疏后密",
+    "basis": "孩子点评"
+   }
+  ],
+  "query": "帮我找一段有节奏感的声音",
+  "expected_hit": "insp_001"
+ },
+ {
+  "source": "qq_music_link",
+  "inspiration": {
+   "inspiration_id": "insp_002",
+   "version": 1,
+   "type": "music",
+   "source": "qq_music_link",
+   "material": {
+    "link": "https://y.qq.com/n/ryqq/songDetail/xxxx",
+    "title": "雨点"
+   },
+   "fragments": [
+    {
+     "time_ms": 38000
+    }
+   ],
+   "note": "0:38 听起来像雨点",
+   "created_at": "2026-12-08T10:05:00+08:00",
+   "occurred_at": null,
+   "location": null
+  },
+  "tags": [
+   {
+    "tag": "雨点",
+    "basis": "孩子点评"
+   },
+   {
+    "tag": "0:38",
+    "basis": "时间点"
+   }
+  ],
+  "query": "听起来像雨点的歌",
+  "expected_hit": "insp_002"
+ },
+ {
+  "source": "write_text",
+  "inspiration": {
+   "inspiration_id": "insp_003",
+   "version": 1,
+   "type": "text",
+   "source": "write_text",
+   "material": {
+    "text": "雨点像在给夜路打拍子"
+   },
+   "fragments": [],
+   "note": "",
+   "created_at": "2026-12-08T10:10:00+08:00",
+   "occurred_at": null,
+   "location": null
+  },
+  "tags": [
+   {
+    "tag": "夜路",
+    "basis": "原文"
+   },
+   {
+    "tag": "打拍子",
+    "basis": "原文"
+   }
+  ],
+  "query": "给夜路打拍子",
+  "expected_hit": "insp_003"
+ },
+ {
+  "source": "pdf_excerpt",
+  "inspiration": {
+   "inspiration_id": "insp_004",
+   "version": 1,
+   "type": "text",
+   "source": "pdf_excerpt",
+   "material": {
+    "pdf_ref": "docs/绘本.pdf",
+    "excerpt": "窗边的光落在旧书上"
+   },
+   "fragments": [
+    {
+     "page": 3
+    }
+   ],
+   "note": "",
+   "created_at": "2026-12-08T10:15:00+08:00",
+   "occurred_at": null,
+   "location": null
+  },
+  "tags": [
+   {
+    "tag": "窗边",
+    "basis": "摘录"
+   },
+   {
+    "tag": "旧书",
+    "basis": "摘录"
+   }
+  ],
+  "query": "窗边有关的句子",
+  "expected_hit": "insp_004"
+ },
+ {
+  "source": "wechat_article",
+  "inspiration": {
+   "inspiration_id": "insp_005",
+   "version": 1,
+   "type": "text",
+   "source": "wechat_article",
+   "material": {
+    "article_link": "https://mp.weixin.qq.com/s/xxxx",
+    "title": "夜行的城市",
+    "excerpt": "路灯把影子拉得很长"
+   },
+   "fragments": [],
+   "note": "让我想起回家的路",
+   "created_at": "2026-12-08T10:20:00+08:00",
+   "occurred_at": null,
+   "location": null
+  },
+  "tags": [
+   {
+    "tag": "路灯",
+    "basis": "摘录"
+   },
+   {
+    "tag": "回家的路",
+    "basis": "孩子感想"
+   }
+  ],
+  "query": "回家的路的画面",
+  "expected_hit": "insp_005"
+ },
+ {
+  "source": "exhibition_photo",
+  "inspiration": {
+   "inspiration_id": "insp_006",
+   "version": 1,
+   "type": "image",
+   "source": "exhibition_photo",
+   "material": {
+    "photo_ref": "photos/night_train.jpg",
+    "audio_ref": "audio/on_site.m4a"
+   },
+   "fragments": [
+    {
+     "shutter_pos_ms": 3000
+    }
+   ],
+   "note": "车一开，窗上的光往后跑",
+   "created_at": "2026-12-08T10:25:00+08:00",
+   "occurred_at": "2026-12-07T15:00:00+08:00",
+   "location": "美术馆二楼"
+  },
+  "tags": [
+   {
+    "tag": "玻璃上的移动感",
+    "basis": "画面与点评"
+   },
+   {
+    "tag": "夜车",
+    "basis": "点评"
+   }
+  ],
+  "query": "有移动感的静止画面",
+  "expected_hit": "insp_006"
+ },
+ {
+  "source": "online_screenshot",
+  "inspiration": {
+   "inspiration_id": "insp_007",
+   "version": 1,
+   "type": "image",
+   "source": "online_screenshot",
+   "material": {
+    "screenshot_ref": "photos/bilibili.jpg",
+    "source_link": "https://www.bilibili.com/video/BVxxxx"
+   },
+   "fragments": [
+    {
+     "time_point": "12:30"
+    }
+   ],
+   "note": "",
+   "created_at": "2026-12-08T10:30:00+08:00",
+   "occurred_at": null,
+   "location": null
+  },
+  "tags": [
+   {
+    "tag": "蓝紫配色",
+    "basis": "画面"
+   },
+   {
+    "tag": "夜景",
+    "basis": "画面"
+   }
+  ],
+  "query": "蓝紫色的夜景",
+  "expected_hit": "insp_007"
+ }
+];
+
+const $=id=>document.getElementById(id);
+const all=(q,root=document)=>Array.from(root.querySelectorAll(q));
+const icons={
+ network:'<rect x="2" y="4" width="7" height="6" rx="1"/><rect x="15" y="14" width="7" height="6" rx="1"/><path d="M9 7h7q3 0 3 3v4M5 10v4q0 3 3 3h7"/>',
+ bidir:'<path d="M2 8h20l-4-4M22 16H2l4 4"/>',
+ cross:'<path d="M4 18 18 4m-5 0h5v5M4 5h3l3 3m4 6 5 5m-5 0h5v-5"/><circle cx="5" cy="18" r="2"/>',
+ eye:'<path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3.4"/>',
+ keep:'<path d="M5 4h14v17l-7-4-7 4zM9 10h6m-3-3v6"/>',
+ shuffle:'<path d="M3 6h1c6 0 7 12 14 12h3m-3-3 3 3-3 3M3 18h1q3 0 5-3m5-6q2-3 5-3h2m-3-3 3 3-3 3"/>',
+ print:'<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"/>',
+ pointer:'<path d="m7 7 5 14 2-6 6-2zM7 2v2M2 7h2m7-3 2-2M4 11l-2 2M2 2l2 2"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 5 7 7-7 7"/>',left:'<path d="m15 5-7 7 7 7"/>',arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',below:'<path d="M12 4v16m-6-6 6 6 6-6"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>',
+ external:'<path d="M10 5H4v15h15v-6M14 4h6v6M20 4l-9 9"/>',
+ import:'<path d="M4 9 2.5 14v6h19v-6L20 9M3 14h5l1 2h6l1-2h5M12 3v9m-4-4 4 4 4-4"/>',
+ db:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 4 16 4 16 0v-13M4 12c0 4 16 4 16 0"/>',
+ tag:'<path d="M3 4h9l9 9-8 8-10-10Z"/><circle cx="8" cy="8" r="1.2"/>',
+ search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+ folder:'<path d="M3 18.5V5h7l2 3h9v3M3 19l2-8h17l-2 8Z"/>',
+ pencil:'<path d="m14 6 4 4M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1ZM13 21h8"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m3 17 5-4 3 3 6-6 4 4"/>',
+ camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+ music:'<path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>',
+ wave:'<path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/>',
+ file:'<path d="M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h6"/>',
+ book:'<path d="M2 5q6-2 10 1 4-3 10-1v14q-6-2-10 1-4-3-10-1ZM12 6v14"/>',
+ copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V3h13v1"/>',
+ link:'<path d="m10 7 2-2a5 5 0 1 1 7 7l-2 2m-3 3-2 2a5 5 0 1 1-7-7l2-2m1 6 8-8"/>',
+ user:'<circle cx="10" cy="7.5" r="4"/><path d="M2 21a8 8 0 0 1 16 0m1-15v6m-3-3h6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+ undo:'<path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/>',
+ check:'<path d="m4 12 5 5L20 6"/>'
+};
+function icon(k){return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>`}
+all('[data-i]').forEach(x=>x.outerHTML=icon(x.dataset.i));
+const base='https://github.com/york-zhouuu/cross-media-creation-agent/blob/78bd6fa8e5204508aafb457c89e67e0e15e016e1/';
+const arc='openspec/changes/archive/2026-12-14-add-cross-media-creation-prototype/';
+const spec='openspec/specs/inspiration-library/spec.md';
+function link(path,label){return `<a href="${base+path}" target="_blank" rel="noopener">${label}</a>`}
+function table(id,heads,rows){$(id).innerHTML='<thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((v,i)=>i?`<td data-h="${heads[i]}">${v}</td>`:`<th scope="row">${v}</th>`).join('')+'</tr>').join('')+'</tbody>'}
+function pressed(root,attr,value){all('button['+attr+']',$(root)).forEach(b=>b.setAttribute('aria-pressed',b.getAttribute(attr)===String(value)))}
+const items=[
+{n:'本地音频',i:'wave',title:'最后几个鼓点挨得很近',who:'孩子的听感',op:'拖动起止点，试听后收下。没有选段时保留整首。',asset:'原音频 drums.m4a',pos:'0:00 至 0:15',save:'原音频、圈选范围、可选点评',clue:'根据“最后几个鼓点挨得很近”推测节奏先疏后密，还要回听原音频确认。',can:'试听选段、打开原音频',use:'把这段鼓点用在路灯排列上',result:'创意 Agent 可以根据鼓点或点评建议路灯间距。孩子先试听，再决定是否采用。',edge:'节奏依据不足时允许自己调疏密，注明由孩子手动设置。',give:'原音频和选段',short:'鼓点录音'},
+{n:'QQ 音乐链接',i:'music',title:'0:38 听起来像雨点',who:'孩子的听感',op:'粘贴曲目分享链接，校验能否打开，再补曲名、时间点和听感。',asset:'《雨点》的分享链接',pos:'0:38 的标记',save:'链接、可选曲名、时间点与听感',clue:'“雨点”来自听感，0:38 是孩子标的位置。',can:'查看标注、打开原曲链接',use:'回到原曲，听听为什么像雨点',result:'孩子回到原曲，在 0:38 附近试听。Agent 可以引用听感，无法仅凭链接推断真实鼓点。',edge:'规格要求打不开就提示并停止保存。网页原型只能做有限校验，需用真实分享链接验收。',give:'曲目链接与标注',short:'歌曲《雨点》'},
+{n:'写一句',i:'pencil',title:'雨点像在给夜路打拍子',who:'孩子自己写的原句',op:'输入或粘贴自己的文字，确认内容非空就能单独保存。',asset:'独立原句，无需附件',pos:'完整原文',save:'孩子写下的原句或原段',clue:'“夜路”和“打拍子”都能在原句里找到。',can:'查看原文、从原句开始创作',use:'把原句放在画布旁',result:'创意 Agent 用原句提示场景，孩子决定怎样画。导出图像时不把提示文字画进去。',edge:'空白内容不能单独入库。自己的文字与对其他素材的点评分开。',give:'独立文字',short:'夜路原句'},
+{n:'PDF 摘录',i:'file',title:'窗边的光落在旧书上',who:'《绘本》第 3 页摘录',op:'预览 PDF，选中页码后摘录。遇到扫描页可以对照原页手动输入。',asset:'绘本.pdf 和选中原文',pos:'第 3 页',save:'原 PDF、页码、摘录与可选点评',clue:'“窗边”和“旧书”来自第 3 页的摘录。',can:'查看摘录、打开原 PDF 对应页',use:'看着原页，想象窗边的光',result:'孩子可以用这句话确定画面的光线方向，随时回到第 3 页核对原文。',edge:'文件损坏时提示重新选文件。扫描页允许手录并保留页码。',give:'原 PDF 和摘录',short:'绘本摘录'},
+{n:'公众号摘录',i:'book',title:'路灯把影子拉得很长',who:'《夜行的城市》原文',op:'粘贴文章链接和想留的原文，另写感想“让我想起回家的路”。',asset:'文章链接、标题和摘录',pos:'保存的原文段落',save:'文章链接与摘录，标题和点评可选',clue:'“路灯”来自原文，“回家的路”来自孩子的感想。',can:'查看摘录和点评、打开原文链接',use:'带着“回家”的感觉画夜路',result:'孩子用原句想象路灯的影子，也能看见自己当时写下的感想。',edge:'文章链接后来失效时，仍展示摘录和点评，只提示出处打不开。',give:'原文、链接和点评',short:'夜行的城市'},
+{n:'看展拍照',i:'camera',title:'车一开，窗上的光往后跑',who:'孩子看展时的观察',op:'说到一半按快门，录音继续。说完后看照片、回听，再点“收下”。',asset:'夜车照片和现场语音',pos:'快门在录音第 3 秒',save:'照片、可选语音及快门位置',clue:'画面和“光往后跑”支持生成新标签“玻璃上的移动感”。',can:'查看原图、回听录音、取色',use:'把窗外的光画进夜景里',result:'孩子可以看图、回听，或请 Agent 提取照片的配色。选了什么颜色、画在哪里，由孩子决定。',edge:'麦克风拒绝时只拍照，相机不可用时选相册。中断后保留已录部分并允许补录。确认时可删音或重录。',give:'照片和现场语音',short:'夜车窗边'},
+{n:'线上截图',i:'image',title:'蓝紫色的夜景',who:'从已保存的截图中找配色',op:'从相册选已有截图，可补原视频链接、时间点和感想。',asset:'截图和视频来源链接',pos:'视频 12:30',save:'截图、可选出处、时间点与点评',clue:'“蓝紫配色”和“夜景”来自截图里能看到的内容。',can:'打开原图、取色、打开视频出处',use:'借这张截图的蓝紫色',result:'创意 Agent 提供一组可选颜色，孩子决定用哪一种。还可以打开原图对照。',edge:'来源链接日后失效时，截图和点评仍保留，仍能从图库原图取色。',give:'截图与视频时间点',short:'蓝紫夜景'}
+];
+const kinds=['音乐','音乐','文字','文字','文字','画面','画面'];
+let src=0,step=4,mode='all',phase=1,role='agent',material=6,edited=false;
+const iid=i=>samples[i].inspiration.inspiration_id;
+const tags=i=>samples[i].tags.map(t=>t.tag).join('、');
+const mods=[
+ ['import','素材导入','01','选片段，留原话','音乐、文字、画面共七种来源','file','待保存的灵感'],
+ ['db','灵感存储','02','保存原件、出处和片段','稳定 ID 串起各次更新','link','按版本读回原件'],
+ ['tag','入库特质生产','03','找出以后能搜到的线索','给标签附上依据和版本','tag','供检索的基础特质'],
+ ['search','发现素材','04','按意图找或随机遇见','也能沿旧画稿找同伴','copy','选择一件或多件'],
+ ['link','双向链接','05','从想法取回原始片段','从原件反查用过它的作品','db','按 ID 读取来源'],
+ ['eye','消费时特质生产','06','结合主题或另一件素材重看','找出此刻才显眼的细节','search','这次在意的特质'],
+ ['network','关联白板','07','拖动、连线、标注联系','保留一件，换个搭配再试','wave','新的联系或创作意图'],
+ ['pencil','采用与创作','08','孩子改造后保存画稿','也可单独收藏一个新联想','user','作品和个人改动'],
+ ['keep','记录与复用','09','沿引用发现曾经的搭配','带回白板再创作','link','新想法还能再参与组合']
+];
+const groups=['make','use','mix'];
+const phaseOf=i=>groups[Math.floor(i/3)];
+function node(m,i){return `<button class="node" data-step="${i}" aria-controls="story"><span class="heading"><span class="ni">${icon(m[0])}</span>${m[1]}<span class="num">${m[2]}</span></span><span class="copy"><span>${m[3]}</span><span>${m[4]}</span></span></button>`}
+const mobflow=t=>`<div class="mflow">${icon('below')}${t}</div>`;
+const flowLabels=['点收下','读取版本','发布检索线索','选定素材','有需要时再看','两件素材可先并置，再发现特质','按需试一试','孩子决定留下什么','可带着新联想回到第 04 步'];
+['prod','cons','inter'].forEach((name,j)=>$(name).innerHTML=mods.slice(3*j,3*j+3).map((m,i)=>node(m,i+3*j)+mobflow(flowLabels[i+3*j])).join(''));
+$('storySelect').innerHTML=items.map((m,i)=>`<option value="${i}">${m.n}</option>`).join('');
+$('dots').innerHTML=mods.map((m,i)=>`<button class="${phaseOf(i)}" data-step="${i}" aria-label="${m[1]}"></button>`).join('');
+function drawWires(){
+ const map=$('map'),r=map.getBoundingClientRect(),w=$('wires');
+ if(!r.width||matchMedia('(max-width:760px)').matches)return;
+ const nodes=all('.node',map).map(n=>{const b=n.getBoundingClientRect(),x=b.left-r.left-1,y=b.top-r.top-1;return{x,y,R:x+b.width,B:y+b.height,X:x+b.width/2,Y:y+b.height/2,W:b.width}});
+ paintWires(w,nodes,"")
+}
+function paintWires(w,nodes,prefix){
+ const [a,b,c,d,e,f,g,h,i]=nodes, green='#238971',blue='#7062c1',grey='#55727c',gold='#b66420';
+ const marker=(id,clr)=>`<marker id="${prefix}${id}" viewBox="0 0 10 10" refX="8.3" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path fill="${clr}" d="M0 0 10 5 0 10 2.4 5Z"/></marker>`;
+ const draw=(path,x,y,label,cl,kind,dash=false)=>`<g class="${kind}"><path d="${path}" stroke="${cl}" stroke-width="1.75" stroke-linecap="round" fill="none" ${dash?'stroke-dasharray="5 4"':''} marker-end="url(#${prefix}${cl.slice(1)})"/><text text-anchor="middle" fill="${cl}" x="${x}" y="${y}">${label}</text></g>`;
+ function side(u,v,t,k){
+   let rev=u.X>v.X,xa=rev?u.x-3:u.R+3,xb=rev?v.R+6:v.x-6;
+   return draw(`M${xa} ${u.Y}H${xb}`,(xa+xb)/2,u.Y-10,t,[green,blue,gold][k],'edge'+k)
+ }
+ function vertical(u,v,t,cl,k,offset=0,dash=false){
+    const back=u.Y>v.Y,x=u.X+u.W*offset,y1=back?u.y-3:u.B+3,y2=back?v.B+6:v.y-6;
+    return draw(`M${x} ${y1}V${y2}`,x,(y1+y2)/2+4,t,cl,k,dash);
+ }
+ w.innerHTML=`<defs>${[green,blue,grey,gold].map(c=>marker(c.slice(1),c)).join('')}</defs>`+
+ side(a,b,'收下',0)+side(b,c,'读取',0)+side(d,e,'按 ID',1)+side(e,f,'重看',1)+side(g,h,'采用',2)+side(h,i,'存引用',2)+
+ vertical(b,e,'原件与片段',grey,'edge1')+vertical(c,d,'已发布标签',green,'bridge',.12)+
+ draw(`M${b.X+b.W*.26} ${b.B+2}v16Q${b.X+b.W*.26} ${(b.B+d.y)/2} ${b.X+b.W*.26+13} ${(b.B+d.y)/2}H${d.X-d.W*.25-12}Q${d.X-d.W*.25} ${(b.B+d.y)/2} ${d.X-d.W*.25} ${(b.B+d.y)/2+12}V${d.y-6}`,(b.X+d.X)/2,(b.B+d.y)/2-7,'原文与点评',grey,'edge1',true)+
+ draw(`M${f.X+f.W*.23} ${f.B+6}V${g.y-6}`,f.X+f.W*.23,(f.B+g.y)/2+4,'相互启发',gold,'bridge').replace('marker-end=',`marker-start="url(#${prefix}${gold.slice(1)})" marker-end=`)+vertical(e,h,'直接试画',grey,'edge1',.19,true)+
+ vertical(i,d,'沿引用再发现',blue,'edge2',0,true);
+}
+function art(i,id,change=false){
+ const col=[['#40357c','#cc79a3'],['#225979','#7588ca'],['#212b50','#656ba1'],['#314b66','#d7b18d'],['#312c58','#997497'],['#152c5a','#8976ad'],['#232657','#8977d0']][i];
+ const seq=(n,f)=>Array.from({length:n},(_,j)=>f(j)).join('');
+ const scene=`<defs>
+ <linearGradient id="sky${id}" x1="0" y1="0" x2=".1" y2="1"><stop stop-color="${col[0]}"/><stop offset=".64" stop-color="${col[1]}"/><stop offset="1" stop-color="#ffb782"/></linearGradient>
+ <radialGradient id="glow${id}"><stop stop-color="#ffdf85" stop-opacity=".85"/><stop offset="1" stop-color="#f8ac5c" stop-opacity="0"/></radialGradient>
+ <linearGradient id="glass${id}" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#7e8fd2" stop-opacity=".02"/><stop offset=".72" stop-color="#b8e6f3" stop-opacity=".25"/><stop offset="1" stop-color="#edfdfd" stop-opacity=".02"/></linearGradient>
+ </defs><path fill="url(#sky${id})" d="M0 0h640v320H0z"/>
+ ${seq(43,j=>`<circle cx="${(j*19.77+j*j*33)%638}" cy="${j*j*2.89%136}" r="${.6+(j%4)*.4}" fill="#ffefc1" opacity="${.34+.15*(j%4)}"/>`)}
+ <circle cx="468" cy="83" r="77" fill="url(#glow${id})" opacity=".45"/><circle cx="468" cy="83" r="28" fill="#ffefbf"/>
+ <path d="M0 164 80 129 104 132 135 121 220 148 315 110 400 145 494 122 630 149 640 145V240H0Z" fill="#43457c" opacity=".69"/>
+ ${seq(2,k=>seq(19,j=>{let h=24+(j*j*13+23*j+k*78)%84,x=j*38-9-k*21,y=219-h+k*25;return `<g transform="translate(${x} ${y})"><path d="M0 0h41v137H0z" fill="${k?['#2f3661','#232b54','#202a4c'][j%3]:'#4c5287'}"/><path d="M9 0v-10m4 10v-16" stroke="#283260" stroke-width="2"/>${seq(4,z=>seq(3,l=>(j*z+l+j+k)%4===1||((j+z)*l)%7===5?`<rect x="${6+l*11}" y="${6+z*13}" width="5" height="7" rx="1" fill="${z%3?'#ffcf8a':'#b5c8ff'}" opacity="${k?.9:.6}"/>`:''))}</g>`}))}
+ <path d="M0 220H640V320H0Z" fill="#171e40"/>`;
+ let fore='';
+ if(i===5){
+ fore=`<path d="M0 213h640v40H0z" fill="#1e3252"/>
+ ${seq(50,j=>`<path d="M${(j*47)%640} ${188+(j*j*7.7)%91}h${9+(j*j)%77}" stroke="${['#ffbd66','#e38868','#9cb2ea','#ffebb7'][j%4]}" stroke-width="${1+j%3}" opacity="${.14+j%5*.12}"/>`)}
+ <path fill="#121b39" d="M0 247h640v7H0zM0 270h640v4H0zM0 280h640v40H0zM83 239h6v41h-6zM496 239h7v41h-7z"/>
+ <g fill="none" stroke="#171f3f"><path d="M0 65Q240 108 359 77T670 43M0 92Q270 134 359 96T670 88" stroke-width="2"/><path d="M355 50v207m-6-207v207m-38-181h94m-94 22h94" stroke-width="5"/></g>
+ <path d="M0 0h640v320H0zM-21 21Q-35 21-35 43V257Q-35 277 -12 277H77Q99 277 99 255V44Q99 21 77 21ZM150 21Q123 21 123 48V248Q123 277 150 277H542Q569 277 569 250V49Q569 21 543 21ZM617 21Q592 21 592 44V254Q592 277 617 277H675V21Z" fill="#111a35" fill-rule="evenodd"/>
+ <path d="M122 51Q122 20 153 20H540Q570 20 570 50V250Q570 278 540 278H150Q122 278 122 250Z" fill="url(#glass${id})" stroke="#495373" stroke-width="5"/>
+ <path d="M172 26h55l116 248h-55zM236 26h12l119 248h-14z" fill="#f1ecff" opacity=".075"/>
+ <path d="M0 291h640" stroke="#a77169" stroke-width="6"/><path d="M0 297h640" stroke="#50405d" stroke-width="10"/>
+ <path d="M0 201Q27 145 76 177Q103 191 131 266H177L207 320H0Z" fill="#121930"/><path d="M0 204Q27 145 76 177Q103 191 131 266H177" fill="none" stroke="#865775" stroke-width="5"/>
+ <g fill="#ffdf87">${seq(7,j=>`<ellipse cx="${175+j*57}" cy="${209+(j%2)*6}" rx="${5+j%3}" ry="2.8"/>`)}</g>`;
+ }else if(i===0||i===1){
+ fore=`<path d="M0 0H640V320H0Z" fill="#101d41" opacity=".54"/><g transform="translate(455 166)"><circle r="142" fill="#182140" stroke="#7882b4" stroke-width="2"/>${seq(17,j=>`<circle r="${54+4.8*j}" stroke="${j%3?'#444875':'#736190'}" opacity=".62" fill="none"/>`)}<circle r="49" fill="#faad69"/><circle r="36" stroke="#f8cc90" stroke-width="2" fill="none"/><circle r="9" fill="#182140"/></g>
+ <rect x="49" y="49" width="276" height="223" rx="14" fill="#0f3545" opacity=".84"/>
+ ${seq(41,j=>{let h=10+Math.abs(Math.sin(j*.67)*Math.cos(j*.98))*125;return `<rect x="${67+j*6}" y="${160-h/2}" width="3.7" rx="2" height="${h}" fill="${j>31?'#ffcc84':'#89e5c9'}"/>`})}
+ <path d="M67 240H308" stroke="#7394a2" stroke-width="2"/><path d="M67 240H214" stroke="#ffca80" stroke-width="3"/><circle cx="214" cy="240" r="6" fill="#ffcf86"/>`;
+ }else if([2,3,4].includes(i)){
+ fore=`<path d="M0 240Q332 200 640 211V320H0Z" fill="#242543"/>
+ <g transform="rotate(-7 300 156)"><path d="M76 59H518V279H76Z" fill="#c68a62"/><path d="M76 42Q143 15 302 55Q422 19 518 42V264Q401 249 302 275Q183 237 76 264Z" fill="#ffe9bf"/><path d="M302 55Q422 19 518 42V264Q401 249 302 275Z" fill="#fff4d9"/>
+ ${seq(7,j=>`<path d="M108 ${82+j*21}l${128+(j%3)*13} 10M334 ${89+j*21}l${120+(j%4)*10} -10" stroke="${j===3?'#dfa76d':'#c7af9a'}" stroke-width="${j===3?10:4}" stroke-linecap="round"/>`)}
+ <path d="M302 55v220" stroke="#e7c9a1" stroke-width="3"/><path d="M405 39h27v58l-14-11-13 11Z" fill="#de6e50"/>
+ <g transform="translate(520 94) rotate(36)"><path d="M0 0h18v163H0Z" fill="#237d73"/><path d="M0 163h18l-9 27Z" fill="#eda666"/><path d="M0 8h18" stroke="#f2c165" stroke-width="4"/></g></g>`;
+ }else{
+ const coords=change?[48,221,345,420,525,604]:[48,221,345,420,470,504];
+ fore=`<path d="M0 242 640 213V320H0Z" fill="#363562"/><path d="M0 273 640 232V320H0" fill="#272746"/>
+ ${seq(40,j=>`<path d="M${(j*57)%640} ${12+(j*j*11.6)%206}l-4 10" stroke="#b0b4ee" opacity=".31" stroke-width="2"/>`)}
+ ${coords.map((x,j)=>{let y=113+j*11,b=269-j*7;return `<g transform="translate(${x})"><path d="M0 ${y}V${b}" stroke="#101b36" stroke-width="5"/><circle cy="${y}" r="${69-j*6}" fill="url(#glow${id})"/><circle cy="${y}" r="${12-j*.9}" fill="#ffe5a1"/><path d="M-14 ${y-7}h28l-14-12z" fill="#1b2346"/><path d="M-13 ${b+8}h26m-19 6h16m-15 7h8" stroke="#f8bb7b" stroke-width="3" opacity=".6"/></g>`}).join('')}`;
+ }
+ return `<svg viewBox="0 0 640 320" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${items[i].short}示意插画">${scene+fore}</svg>`
+}
+
+// 样例注释用于讨论设计。没有在本地对图片或音频执行模型推理。
+const traits=[
+ ['听感里说的是“最后几个”。留意鼓点之间的空隙怎样变化。','如果最后的空隙越来越短，脚步就像在加快。','再听听两声之间的停顿，哪一次让你最想多等一会儿？','孩子的听感，真实节奏需回听'],
+ ['“雨点”是孩子在 0:38 的联想。雨点可以有大有小。','想象雨越下越急。哪一滴先跑到了前面？','把 0:38 当成一滴挂在窗上的雨，它什么时候才落下？','只有曲目链接和点评，不能据此测量音轨'],
+ ['“雨点”和“打拍子”让一条路有了自己的节拍。','再读“打拍子”。如果路开始催人，会怎样打拍子？','再读“夜路”。哪一步你舍不得走完？','来自孩子写的原句'],
+ ['重读“落在”。光有了一个动作，书页成了它停下的地方。','想象窗光像时针一样扫过书页，能不能在天黑前读完？','留意“旧书”。光停在哪一页，才让人不想把书合上？','来自第 3 页摘录，不推断未读页面'],
+ ['“拉得很长”把灯光的变化写成了一段距离。','人走得很急，身后的影子能不能追上？','再读“回家的路”。人要走了，影子却还留在原地。','原文写影子，回家的感受来自孩子'],
+ ['再看窗里的光和窗框，一个在往后跑，一个看起来没动。','光往后跑时，留意一盏灯到下一盏灯之间的空隙。','同一扇窗，留意最后一束光离开窗框的那一刻。','画面与“光往后跑”的点评，间距需回原图核对'],
+ ['在大片蓝紫色里，找找哪一处小亮点最先被注意到。','把蓝紫夜景里的亮点看成一个个要赶到的地方。','如果天色一点点暗下来，你最想留住哪一处亮光？','截图与配色标签，不推断原视频的运动']
+];
+const mate=[5,3,0,5,6,0,4];
+const ideas=[
+ ['灯也在赶车','让灯随着鼓点挤在一起，留一盏落在后面。'],
+ ['雨滴是书签','让雨滴停在书页边缘，每落下一滴就翻一页。'],
+ ['夜路在练习跳舞','鼓点越密，脚印之间的空隙越小。'],
+ ['窗外的光在翻书','让经过车窗的光，一次照亮一页。'],
+ ['影子走在前面','把路灯的影子画成一条先到家的路。'],
+ ['灯也在赶车','让灯随着鼓点挤在一起，留一盏落在后面。'],
+ ['影子走在前面','把路灯的影子画成一条先到家的路。']
+];
+function story(){
+ const o=items[src],s=samples[src],id=iid(src),other=items[mate[src]],pair=o.short+' × '+other.short;
+ const out=[
+ ['留下当时在意的部分',o.op,o.who,'“'+o.title+'”'],
+ ['收下后就能再打开',`存储为${o.give}保留一个 ID。补写感想后，沿用这个 ID 和首次入库时间。`,'原始记录',`${id}　版本 1<br>${o.pos}`],
+ ['为以后找回它留下线索',o.clue,'随版本 1 发布',tags(src)],
+ ['想找什么，或随便看看',`搜“${s.query}”可以找回${o.short}。没有主题时也可以从自己的收藏中抽取两条。`,'自由探索示例',pair],
+ ['沿一条引用，来回看',`从“${ideas[src][0]}”可以找回${o.short}（${o.pos}）。打开素材，也能反查它启发过的想法。`,'复用示例',`如果用${o.short}和${other.short}一起创作，保存后就能找回这组搭配。`],
+ ['同一件素材，换个角度看',`入库时记下“${s.tags[0].tag}”。如果此刻想画“快迟到了”，再看一次会注意到什么？`,'这次可能注意到',traits[src][1]],
+ [pair,`先把两件素材带上白板。可以随意拖动、换一件，或亲手连线，记下它们的共同点或反差。`,'一种可能的联想',`“${ideas[src][0]}”`],
+ ['让孩子决定怎么画',ideas[src][1],'孩子可以换个做法','改掉建议、只用其中一件，或换一件素材再试。'],
+ ['这次的想法放在哪里？','保存时记下实际用到的来源和片段。反向查看时，用同一条引用找到后来的作品。只试摆的素材不会出现在使用记录里。','继续探索',`从“${ideas[src][0]}”出发，再找一件素材。原来的标签保持不变。`]
+ ][step];
+ $('storySelect').value=src;
+ const artKey=src+'-'+(step>=6);
+ if($('storyart').dataset.src!==artKey){
+  $('storyart').innerHTML=step<6?art(src,'story'):`<div class="artpair"><div>${art(src,'story')}</div><b>×</b><div>${art(mate[src],'mate')}</div></div>`;
+  $('storyart').dataset.src=artKey
+ }
+ $('storybody').className='storybody '+phaseOf(step);
+ $('storybody').innerHTML=`<div class="sstage">${step+1} / 9　${mods[step][1]}</div><h3>${out[0]}</h3><p>${out[1]}</p><div class="example"><b>${out[2]}</b>${out[3]}</div>`;
+ $('next').innerHTML=(step===8?'从头看':step===2?'看取用':step===5?'看交叉':'下一步')+icon(step===8?'undo':'arrow');
+ $('prev').disabled=step===0;
+ pressed('map','data-step',step);pressed('dots','data-step',step);
+ table('handoff',['生产时机','谁提供什么','产出和归属','用当前样例核对'],[
+ ['入库时','导入保留原始内容，存储分配 ID。标签生产读取当前版本。','灵感库保存带依据的可检索标签。标签生成前也能按原文和点评找回。',`<code>${id}</code>　${tags(src)}。`],
+ ['消费时','根据意图、画稿或另一件素材重新观察选段。没有意图也可开始。','Agent 标明依据。可核实的细节能复用，情境解读留在本次创作。',traits[src][1]],
+ ['素材交叉时','把选中或抽到的素材并置。可以重新取用、补找、换一个，或直接动手。','孩子提出的联想与系统建议分开记录。孩子主动收藏才另建记录，保留来源。',`${pair}，例如“${ideas[src][0]}”。`]
+ ]);
+}
+function setMode(m){mode=m;$('map').dataset.mode=m;pressed('modes','data-mode',m);drawWires()}
+function setStep(i){step=i;if(mode!=='all'&&mode!==phaseOf(i))setMode('all');story()}
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.mode;setMode(m);if(m!=='all')setStep(groups.indexOf(m)*3)};
+$('map').onclick=e=>{const b=e.target.closest('.node');if(!b)return;setStep(+b.dataset.step);if(matchMedia('(max-width:1130px)').matches)$('story').scrollIntoView({block:'nearest'})};
+$('dots').onclick=e=>{const b=e.target.closest('button');if(b)setStep(+b.dataset.step)};
+$('next').onclick=()=>setStep((step+1)%9);
+$('prev').onclick=()=>setStep(Math.max(0,step-1));
+$('return').onclick=()=>{const n=all('.node')[step];n.focus({preventScroll:true});n.scrollIntoView({block:'center'})};
+$('storySelect').onchange=e=>{src=+e.target.value;story();record()};
+$('pick').innerHTML=items.map((o,i)=>(kinds[i]!==kinds[i-1]?'<b>'+kinds[i]+'</b>':'')+`<button data-src="${i}">${icon(o.i)}${o.n}${icon('right')}</button>`).join('');
+$('pick').onclick=e=>{const b=e.target.closest('button');if(b){src=+b.dataset.src;step=0;setMode('all');story();record()}};
+function record(){
+ const o=items[src],s=samples[src],r=s.inspiration;
+ const fields=[
+ ['保留内容',o.asset],['片段定位',o.pos],['孩子点评',r.note||'样例未填写，可事后补充。'],
+ ['时间与地点',`12 月 8 日 ${r.created_at.slice(11,16)} 入库。`+(r.occurred_at?'12 月 7 日 15:00 拍于美术馆二楼。':'发生时间和地点未知。')],
+ ['预期标签',s.tags.map(t=>`<span class="tag">${t.tag}</span><small>${t.basis}</small>`).join('<br>')],
+ ['搜索示例','“'+s.query+'”'],['取用能力',o.can]];
+ $('record').innerHTML=`<div class="line"><h2>${o.n}</h2><span class="meta">${kinds[src]}　${iid(src)}　版本 1</span></div>
+ <p class="lead">${o.op}</p><div class="line sourceBack"><span id="sourceRefs"></span><a href="#board" class="more" id="toBoard">在白板查看 ${icon('right')}</a></div>
+ <div class="sourcebody"><div><div class="art">${art(src,'source')}</div><blockquote>“${o.title}”</blockquote><small>${o.who} · 示意插图</small><p class="lead">${o.result}</p></div><dl class="fields">${fields.map(a=>`<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('')}</dl></div>
+ <p class="insight"><b>取用时再看</b>${traits[src][1]} <a href="#mix" id="goPair">和${items[mate[src]].short}一起试</a></p>
+ <p class="insight" style="margin-top:8px"><b>遇到例外</b>${o.edge}</p>
+ <details><summary>查看仓库中的原始样例</summary><small>示例路径、链接、标签和命中均用于约定交接结果，未连接实际文件或检索服务。</small><pre></pre></details>`;
+ $('record').querySelector('pre').textContent=JSON.stringify(s,null,2);
+ pressed('pick','data-src',src);$('toBoard').onclick=()=>openBoard([iid(src)]);if(typeof updateSource==='function')updateSource();$('goPair').onclick=startPair;
+}
+table('matrix',['来源','交给存储','下游可做什么','验收时注意'],items.map(o=>[o.n,o.save,o.can,o.edge]));
+// 每组脚本用于展示一种关系，随机抽取素材不等于模型在线生成。
+const relations={
+ '01':['两段声音都能敲出节拍吗？','把 0:38 像雨点的听感画成一串鼓点，越落越密。'],
+ '02':['脚步能替雨滴打拍子吗？','夜路在练习跳舞。鼓点越密，脚印越近。'],
+ '03':['鼓点可以让书里的什么动起来？','每响一次鼓，窗光就从书上跳到下一个字。'],
+ '04':['越靠越近的声音，能把什么拉长？','脚步越急，路灯下的影子反而越走越长。'],
+ '05':['如果窗外的灯也能听见鼓点呢？','灯也在赶车。把它们画得越来越近，留一盏落在后面。'],
+ '06':['怎么让人看见声音之间的空隙？','夜空是一张鼓面，每一下都点亮一扇窗。'],
+ '12':['歌里的雨点会踩在哪里？','把听感里的一滴雨放到夜路上，让它一步步跳过水坑。'],
+ '13':['雨落在书页上，会停在哪里？','雨滴是书签。每落下一滴，就翻开一页。'],
+ '14':['一滴雨能有多长的影子？','让雨滴在路灯下拖出一条通往家的小路。'],
+ '15':['朝下落的雨和向后跑的光，谁更快？','把车窗想成一场比赛，雨点向下跑，灯光向后跑。'],
+ '16':['一滴雨能装下多大一片夜色？','把整座蓝紫色的城市放进一颗快要落下的雨滴。'],
+ '23':['夜路如果就在书里呢？','路从书页中间长出来，雨点在行间打拍子。'],
+ '24':['路灯和雨点怎样一起走？','每落下一滴雨，影子就往家里迈一步。'],
+ '25':['车开过夜路，谁在指挥这支乐队？','车窗是舞台，向后跑的光跟着雨点跳舞。'],
+ '26':['如果给蓝紫色配一个声音呢？','深蓝的夜路轻轻打拍子，紫色窗户接着唱。'],
+ '34':['从窗边到路灯下，影子能走多远？','让书里的影子沿着窗缝爬出去，一直长到街角。'],
+ '35':['窗外的光可以翻书吗？','光替乘客翻书。每经过一盏灯，就照亮下一页。'],
+ '36':['夜色落在白纸上会留下什么？','掀开书页，一整座蓝紫色的城从字缝里升起来。'],
+ '45':['影子想留在原地，列车却在走，会发生什么？','车向前开，影子沿着站台反方向跑去找家。'],
+ '46':['如果影子比人更熟悉回家的路呢？','影子走在前面，把蓝紫色的街道铺成一条回家的路。'],
+ '56':['一幅静止的夜景，哪一处看起来最像在动？','把街道放到车窗里，只让蓝色的光向后流。']
+};
+const matches=[
+ [[2,'鼓点和“打拍子”都让人想到节拍。'],[3,'急促的鼓点遇上安静的旧书。']],
+ [[2,'歌里的听感和原句都提到了雨点。'],[4,'短促的雨点和被拉长的影子。']],
+ [[0,'从“打拍子”找到一段有鼓点的录音。'],[3,'夜路上的节拍遇到停在书页上的光。']],
+ [[5,'两条记录都能找到窗和光。'],[0,'安静的书页遇到一串密集的鼓点。']],
+ [[6,'路灯和城市夜景能放进同一条街。'],[1,'长影子与一瞬间落下的雨点。']],
+ [[3,'两件素材都提到了窗边的光。'],[4,'快速后退的光遇上一直拉长的影子。']],
+ [[5,'两件素材都有夜晚和灯光。'],[0,'静止的夜色和越来越密的鼓点。']]
+];
+const lenses=['随意看看','快迟到了','舍不得离开'];
+let mixA=5,mixB=0,lens=0,probe=false,tipLevel=0,why='',nextId=1;
+const saved=[],drafts=new Map(),working=new Map();
+function original(n){return typeof n==='number'}
+function titleOf(n){return original(n)?items[n].short:n.text}
+function codeOf(n){return original(n)?iid(n):n.id}
+function clean(x){return String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+function pickOne(exclude){let pool=items.map((_,i)=>i).filter(i=>!exclude.includes(i));return pool[Math.floor(Math.random()*pool.length)]}
+function rel(){
+ if(!original(mixA))return ['上一次想法里的哪一部分，可以在新素材里重新出现？',`从“${mixA.text}”里选一个动作，再借用“${items[mixB].title}”里的细节，试着把这个动作倒过来画。`];
+ return relations[[mixA,mixB].sort().join('')]
+}
+function currentKey(){return [codeOf(mixA),codeOf(mixB),lens].join('|')}
+function originOf(n){if(n?.card)return '白板收藏 · '+n.part;return original(n)?`${items[n].n} · ${items[n].pos}`:`来自 ${codeOf(n.a)} 与 ${codeOf(n.b)}`}
+const angles={
+ '01':['听相邻鼓声的空隙','把“雨点”想成一下下落下的声音'],
+ '02':['听这一串鼓点在哪里变密','把“打拍子”读出轻重'],
+ '03':['留意每个鼓点的起始','注意“落在”有没有一瞬间的停顿'],
+ '04':['留意一声鼓响过后还剩多少余音','看“很长”让影子延续了多久'],
+ '05':['听感里说最后几下挨得近','把窗外的光看作分开的亮点，观察点与点的距离'],
+ '06':['听两下鼓点之间的停顿','在蓝紫色中找亮窗和暗窗交替的地方'],
+ '12':['在标注里找一个能发出声音的东西','留意“雨点”在句子里做了什么动作'],
+ '13':['把听感里的雨想成小点','在旧书上想象哪一个地方适合留下记号'],
+ '14':['留意“一滴”的短促感','把“拉得很长”和很短的一瞬对照'],
+ '15':['想象雨落下去的方向','看光在车窗里往哪个方向移动'],
+ '16':['把听感里的雨想象成一颗透明小水珠','找一块可以缩进水珠里的颜色'],
+ '23':['夜路如果弯曲，会通向哪里','想想书页合起来时中间的缝隙'],
+ '24':['读出雨点的节拍','看影子被路灯拉长的方向'],
+ '25':['把“打拍子”当成动作','看光掠过窗框的先后'],
+ '26':['把“夜路”读得轻一点，再重一点','把不同深浅的蓝紫色并排比较'],
+ '34':['想想书页上的光在哪里停住','想想从灯底到影子尽头的距离'],
+ '35':['注意光“落在”书上的那一刻','注意光经过窗框的那一刻'],
+ '36':['想象书页被照亮的部分','找到亮处过渡到蓝紫暗处的边缘'],
+ '45':['看长影子在地上怎样延伸','留意灯光往后退的方向'],
+ '46':['找出把影子拉长的光源','看看哪里的一点光可以照亮整条路'],
+ '56':['想象透过玻璃向外看时什么在动','留意静止画面里能连成一线的光点']
+};
+function observeWith(n){
+ if(!original(mixA))return '从你的联想里挑一个词，再看看这件素材让它发生了什么变化。';
+ const order=[mixA,mixB].sort((x,y)=>x-y);
+ return angles[order.join('')][order.indexOf(n)]+'。'
+}
+function pairCard(n,k){
+ const source=original(n),o=source?items[n]:null;
+ const select=`<label class="selector"><select aria-label="更换${k?'右':'左'}边素材" data-slot="${k}">${items.map((it,i)=>`<option value="${i}" ${n===i?'selected':''} ${i===(k?mixA:mixB)?'disabled':''}>${it.n}</option>`).join('')}${k?'':[...saved,...externalIdeas()].map(v=>`<option value="${v.id}" ${n?.id===v.id?'selected':''}>${clean(shorten(v.text,12))}</option>`).join('')}</select>${icon('down')}</label>`;
+ const artBox=source?`<div class="art">${art(n,'cross'+k)}</div>`:`<div class="art newart">${icon('cross')}<span>我的收藏 · ${n.id}</span></div>`;
+ const txt=source?o.title:n.text,stored=source?tags(n):'孩子主动保存的联想';
+ const obs=source?(lens?traits[n][lens]:observeWith(n)):['把这句话里最意外的地方挑出来。','如果这件事得在天黑前完成，会怎样？','想象时间快停下来，最想留下什么？'][lens];
+ return `<article class="paircard"><div class="line">${select}<button class="swap" data-swap="${k}" aria-label="只换${k?'右':'左'}边">${icon('shuffle')}换一个</button></div>
+ ${artBox}<h3>${clean(txt)}</h3><small>${clean(originOf(n))}</small>
+ <div class="bases"><b>原有线索</b>${clean(stored)}</div>
+ ${probe?`<div class="probe"><b>这次再看</b><p>${obs}</p>${source&&lens?`<p class="withpeer">搭配另一件时，${observeWith(n)}</p>`:''}<small>${source?traits[n][3]:'沿用上次的个人联想'}</small></div>`:''}
+ </article>`;
+}
+function showPair(){
+ pressed('lenses','data-lens',lens);
+ $('pairs').innerHTML=pairCard(mixA,0)+'<span class="join" aria-hidden="true">×</span>'+pairCard(mixB,1);
+ $('mixhint').textContent=why||(lens?`带着“${lenses[lens]}”重看。这次的解释只用于当前创作。`:'不需要先有主题。点“再看一眼”，只换右边，比较左边的观察如何变化。');
+ $('lensBtn').innerHTML=icon('eye')+(probe?'收起观察':'再看一眼');
+ $('near').disabled=$('far').disabled=!original(mixA);
+ $('near').parentElement.previousElementSibling.textContent=original(mixA)?'固定左边这一件':'沿用新联想，可以换右边或自选素材';
+ $('near').parentElement.hidden=!original(mixA);
+ const p=working.get(currentKey())||{text:'',level:0};
+ tipLevel=p.level;$('mine').value=p.text;
+ $('result').textContent='';showHelp();buttons();
+}
+function buttons(){
+ const val=$('mine').value.trim();$('collect').disabled=!val||saved.some(n=>n.key===currentKey()&&n.text===val);
+ $('draftBtn').disabled=!val||drafts.get(currentKey())?.text===val;
+ $('mineMeta').textContent=`${lenses[lens]} · ${codeOf(mixA)} × ${codeOf(mixB)}`;
+}
+function remember(){working.set(currentKey(),{text:$('mine').value,level:tipLevel})}
+function showHelp(){
+ const box=$('hintarea'),[q,s]=rel();
+ $('tip').textContent=['给我一点提示','看一种画法','收起提示'][tipLevel];box.hidden=!tipLevel;
+ const extra=lens===1?'如果时间快不够了，哪里会先变快？':lens===2?'试着让其中一处停下来，你最想留下什么？':'';
+ box.innerHTML=tipLevel===0?'':`<b>${tipLevel===1?'先找联系':'一种画法，想改就改'}</b><p>${clean(tipLevel===1?q:s)} ${extra}</p>`;
+}
+function switchPair(a,b,reason='',resetLens=false){
+ if(a===b||a===undefined||b===undefined)return;
+ mixA=a;mixB=b;why=reason;if(resetLens){lens=0;probe=false}else probe=probe||lens!==0;showPair();
+}
+function startPair(){switchPair(src,mate[src],'从总图带来的两条素材。想试别的搭配，换其中一件就好。',true)}
+$('toMix').onclick=startPair;$('tryPair').onclick=startPair;
+$('lenses').onclick=e=>{const b=e.target.closest('button');if(!b)return;lens=+b.dataset.lens;probe=probe||!!lens;why='';showPair()};
+$('shuffle').onclick=()=>{let a=pickOne([mixA,mixB]);switchPair(a,pickOne([a,mixA,mixB]),'从七条样例中随机抽取，保留当前主题。')};
+$('pairs').onchange=e=>{
+ const val=e.target.value,n=Number.isInteger(+val)?+val:[...saved,...externalIdeas()].find(x=>x.id===val),k=+e.target.dataset.slot;
+ switchPair(k?mixA:n,k?n:mixB);$('pairs').querySelector(`[data-slot="${k}"]`).focus({preventScroll:true})
+};
+$('pairs').onclick=e=>{let b=e.target.closest('[data-swap]');if(!b)return;let k=+b.dataset.swap,n=pickOne([mixA,mixB]);switchPair(k?mixA:n,k?n:mixB);$('pairs').querySelector(`[data-swap="${k}"]`).focus({preventScroll:true})};
+['near','far'].forEach((name,index)=>$(name).onclick=()=>{if(original(mixA)){let [b,t]=matches[mixA][index];switchPair(mixA,b,`一种${index?'反差':'相似之处'} · ${t}`)}});
+$('lensBtn').onclick=()=>{probe=!probe;showPair()};
+$('tip').onclick=()=>{tipLevel=(tipLevel+1)%3;remember();showHelp()};
+$('mine').oninput=()=>{remember();buttons();$('result').textContent=''};
+function keepItem(save){
+ const text=$('mine').value.trim();if(!text)return;
+ const item={a:mixA,b:mixB,lens,text,key:currentKey(),id:save?'idea_'+String(nextId++).padStart(2,'0'):'画稿'};
+ if(save)saved.unshift(item);else{item.uid=drafts.get(item.key)?.uid||('draft_'+Date.now().toString(36));drafts.set(item.key,item)}
+ buildGraph();include(sid(item));include(codeOf(mixA));include(codeOf(mixB));persist();
+ $('result').textContent=save?`已在本页收藏为 ${item.id}。可以带它继续找素材。`:'已留在画稿。来源能查到这次使用，未新增独立灵感。';
+ buttons();showShelf();const btn=document.createElement('button');btn.className='more';btn.textContent='在白板回看';btn.onclick=()=>openBoard([sid(item)]);$('result').append(' ',btn);
+}
+$('collect').onclick=()=>keepItem(true);$('draftBtn').onclick=()=>keepItem(false);
+function trail(n){if(n?.card)return originChain(n.id);return original(n)?`${titleOf(n)}（${iid(n)}，版本 1，${items[n].pos}）`:`${n.id} “${n.text}” ← ${trail(n.a)} ＋ ${trail(n.b)}`}
+function showShelf(){
+ const entries=[...saved,...drafts.values()];
+ $('shelf').innerHTML=entries.length?entries.map((n,j)=>`<div class="kept"><div><b>${n.id==='画稿'?'只留在画稿':'新灵感 '+n.id}　${clean(n.text)}</b><small>${lenses[n.lens]} · ${clean(originOf(n))}</small><details><summary>查看原始片段出处</summary><p>${clean(trail(n.a))} ＋ ${clean(trail(n.b))}</p></details></div><div class="row"><button class="btn" data-open="${j}">回看这组</button><button class="btn" data-network="${j}">查看关联</button>${n.id==='画稿'?'':`<button class="btn solid" data-use="${j}">带它再试</button>`}</div></div>`).join(''):'<p class="muted">写下想法后，选择只留在画稿，或另存为带出处的新灵感。即使没有画稿，也可以直接收藏。</p>';
+ $('shelf').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-network')){openBoard([sid(entries[+b.dataset.network])]);return}if(b.hasAttribute('data-open')){
+   const n=entries[+b.dataset.open];lens=n.lens;switchPair(n.a,n.b,'原来的两件素材和当时的主题。');
+   if($('mine').value!==n.text){$('result').textContent='这里保留了后来写的内容。此次回看的原话是“'+n.text+'”。'}
+  }else{const n=entries[+b.dataset.use];switchPair(n,pickOne([n.a,n.b]),'新收藏成为下一次的起点，原来的两条出处仍可追溯。',true)}
+  $('mixlive').scrollIntoView({block:'start'})
+ }
+}
+table('routes',['从哪里开始','怎么挑选素材','取用时再观察什么','接下来怎么走'],[
+ ['有想法','用主题和已有线索找候选，按 ID 打开选段。','想画“快迟到了”，可以留意灯与灯的间隔，或鼓点哪里开始变密。','可直接取用，也可挑第二件试着组合。'],
+ ['没想好','从已有收藏中抽取两件，先看、听或读。','先留给孩子自己发现。需要时再从方向、强弱、停顿、情绪里找线索。','允许什么也没想到。留一件换另一件，或先动手再说。'],
+ ['已有一件','固定一件，按共同特质或反差找另一件。','夜车与书页共享窗光，疾行的光也能遇到拉得很长的影子。','不合适就换掉。不要求先接受解释。'],
+ ['已经有新联想','用孩子的话继续找素材，或者先另存。','“灯也在赶车”只适用于这次联想，不把“赶车”加进照片的永久标签。','主动收藏后产生新 ID，保留两条来源、各自版本和片段。']
+]);
+
+const stages=[
+ ['点收下','当前记录已可打开','标签尚未发布。','“光往后跑”能搜到。','“移动感”暂时没有命中依据。','先让孩子确认保存成功。标签生成失败或重试时，原件、标题和点评都能继续用。'],
+ ['发布标签','原图和点评已保存','玻璃上的移动感','“移动感”也能找到这张图。','命中线索来自标签，点开可核对原话。','标题和点评里没有“移动感”这三个字。标签把孩子看到的现象和后来的问法联系起来。'],
+ ['改写点评','沿用原 ID，版本升到 2','新版标签生成中。','“灯光像星星”能搜到。','暂不使用旧版的“移动感”。','孩子更新点评后，原件和首次入库时间不变。原始字段先更新，新标签按同一 ID 的新版本生成。'],
+ ['旧结果晚到','当前仍是版本 2','版本 1 的结果晚到，不发布。','仍可按新版点评查找。','不让旧标签重新参与搜索。','发布前核对版本。旧任务返回时，即使结果完整，也不能覆盖当前版本。同一版本的重复结果要去重。'],
+ ['新版发布','版本 2 的原件可打开','星光般的车窗','“星光”能找到这张图。','能看到新版点评里的依据。','新版点评和标签是为演示版本更新补充的例子。采纳过的配色和布局仍由原画稿保存。']
+];
+$('timeline').innerHTML=stages.map((s,i)=>`<button data-phase="${i}"><i>${i+1}</i>${s[0]}</button>`).join('');
+function showPhase(){
+ const s=stages[phase],v=phase<2?1:2;
+ pressed('timeline','data-phase',phase);
+ all('button',$('timeline')).forEach((b,i)=>b.classList.toggle('passed',i<phase));
+ $('phasebox').innerHTML=`<div class="phase"><div><h3>${icon('db')}灵感存储 · 版本 ${v}</h3><p>“${v===1?'车一开，窗上的光往后跑':'窗外的灯光像星星'}”</p><small>${s[1]}</small></div><div><h3>${icon('tag')}供召回使用的标签</h3><p>${phase===1||phase===4?'<span class="tag">'+s[2]+'</span>':s[2]}</p><small>${phase===1?'依据为画面与“光往后跑”。':phase===4?'依据为新版点评和车窗画面。':'仍可依靠当前记录中的文字。'}</small></div><div><h3>${icon('search')}孩子搜索时</h3><p>${s[3]}</p><small>${s[4]}</small></div></div><p class="labelline"><b>${phase>1?'更新示例':'为什么这样做'}</b>${s[5]}</p>`
+}
+$('timeline').onclick=e=>{const b=e.target.closest('button');if(b){phase=+b.dataset.phase;showPhase()}};
+
+
+const types={
+ search:['孩子凭印象查找','搜索词 → 预览和命中原因 → 打开详情','找一张蓝紫色的夜景','找一段先疏后密的声音','我写过哪句话说到夜路？'],
+ agent:['“我想画一条有节奏的雨夜街道”','创作意图 → 分别找图、声音和原句 → 预览用法','夜景配色 · 用截图的蓝紫色','路灯排列 · 让鼓点决定疏密','主题提示 · 把原句放在画布旁'],
+ back:['从画稿里的引用回到灵感','已知素材 ID 和片段 → 直接取用，跳过召回','点开画稿里的配色','点开路灯引用的那段音乐','点开画布旁的原句']
+};
+const medium=[6,0,2];
+function consume(keep){
+ const d=types[role],idx=medium.indexOf(material),o=items[material];
+ const info={
+  search:['命中画面标签“蓝紫配色”和“夜景”。打开的是已保存的截图，原视频另有出处。','命中“先疏后密”，依据是“最后几个鼓点挨得很近”。选中后只试听当时圈定的 15 秒。','“夜路”在孩子自己的文字里。打开后能读到原句，不需要依附另一张图。'],
+  agent:['查询需要可取色的夜景图。灵感库返回截图 ID 和可用能力，创意 Agent 读取原图并提取配色，孩子决定用哪几种。','查询需要可试听的音频。按 ID 取出 0:00 至 0:15 和原点评，用“先疏后密”建议路灯间距。试试把最后两盏拉开。','取回“雨点像在给夜路打拍子”。它作为画布旁的提示，给画面定主题，导出时不写进画面。'],
+  back:['凭画稿里的 ID 打开原截图。视频时间点是 12:30，来源失效也能查看截图，画上的颜色不变。','用 ID 和 0:00 至 0:15 的位置回放原声，找回“最后几个鼓点挨得很近”。改过的路灯位置只属于这张画。','读回孩子保存的原话。即使后续标签改变，也能凭引用找到这条记录。']
+ };
+ pressed('roles','data-role',role);$('route').textContent=d[1];
+ $('consumer').innerHTML=`<h3>${d[0]}</h3><div class="consumelist use">${medium.map((n,j)=>`<button data-material="${n}" aria-pressed="${n===material}"><span class="iconbox">${icon(items[n].i)}</span><span><b>${d[j+2]}</b><small>${items[n].n}　${iid(n)}</small></span>${icon('right')}</button>`).join('')}<div class="pickinfo">${info[role][idx]}</div></div>`;
+ if(keep)$('consumer').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+ if(role==='agent'){
+ $('artboard').innerHTML=`<div id="picture">${art(6,'canvas',edited)}</div><div class="line"><b>路灯间距</b><div class="seg" id="spacing" role="group" aria-label="预览路灯间距"><button data-change="0">采用建议</button><button data-change="1">拉开最后两盏</button></div></div><p id="decision" aria-live="polite"></p>`;
+ setSpace(edited);
+ }else $('artboard').innerHTML=`<div>${art(material,'retrieve')}</div><div class="line"><b>${o.short}</b><small>${o.pos}</small></div><p>${role==='search'?'预期候选':'引用的原条目'}　${o.asset}。${o.can}。</p><div><a class="more" id="openRecord" href="#sources">查看这条灵感的入库记录${icon('right')}</a></div>`;
+}
+function setSpace(v){
+ edited=v;
+ pressed('spacing','data-change',+v);
+ $('picture').innerHTML=art(6,'canvas',v);
+ $('decision').textContent=v?'孩子把最后两盏灯拉开了。画稿记录新位置，库里的鼓点和原点评保持不变。':'示意画稿用截图配色、鼓点疏密和原句里的夜路。灯距根据听感示意，未对音频做实测。';
+}
+$('roles').onclick=e=>{const b=e.target.closest('button');if(b){role=b.dataset.role;consume()}};
+$('consumer').onclick=e=>{const b=e.target.closest('button');if(b){material=+b.dataset.material;consume(true)}};
+$('artboard').onclick=e=>{const b=e.target.closest('[data-change]');if(b)setSpace(!!+b.dataset.change);if(e.target.closest('#openRecord')){src=material;step=1;setMode('all');story();record()}};
+table('fallback',['场景','灵感库负责','孩子或创意 Agent 怎么继续'],[
+ ['按时间找图','“上次拍的”使用拍摄时间，“刚存的”使用入库时间。夜车图 12 月 7 日拍，8 日才存。','拍摄时间未知时建议显示“拍摄时间未知”，允许放宽时间条件，避免把入库当天当作拍摄日。'],
+ ['只有曲目链接','返回曲目链接、标记时间和听感。候选注明能回到出处，不能直接读取原音轨。','按听感提供建议并注明依据。若需要真实节奏，选择已有的本地音频，或让孩子手动定疏密。'],
+ ['暂时没有候选','建议保留搜索词，展示已生效的筛选条件，允许放宽条件或直接浏览原有素材。','孩子可以手选，创意 Agent 无法给建议时也可继续画。'],
+ ['外部出处失效','区分已保存的摘录、图片和外部链接，标明哪一项不可用。','照常看原摘录、回看截图或取色。不能把已失效的出处标成可打开。'],
+ ['原文件缺失','建议保留出处和片段定位，明确缺失内容，隐藏不可执行的试听或取色操作。','画稿保留已采用的参数。建议允许手动补回文件或另选素材，替换前先确认。']
+]);
+const ms=[
+ ['先定交接','用七条样例对齐输入和输出。真机边说边拍，核对快门前后录音、补录和回听。'],
+ ['收得住','七个入口都能保存。重开同一浏览器后，按同一 ID 找到原件、片段和感受。'],
+ ['能换词找','从图、声音和文字提炼有依据的新词。改写点评，验证旧结果晚到也不覆盖新版。'],
+ ['找得准','同一件素材换两种问法都能找到。按发生时间、地点和用途筛选，知道命中原因。'],
+ ['用得上','让孩子选两种媒介完成一张画。记录他改了哪条建议、为什么改，再从画稿回到来源。']
+];
+$('road').innerHTML=ms.map((m,i)=>`<section><span class="mnum">M${i}</span><h3>${m[0]}</h3><p>${m[1]}</p></section>`).join('');
+const web=(a,b)=>'prototype/app.js#L'+a+'-L'+b;
+const dart=f=>'app/lib/screens/'+f+'_screen.dart';
+table('gaps',['环节','需求与设计','PR #2 中可见的实现','下一项验收建议'],[
+ ['导入','拍照语音一起保存，确认时可删音、整段重录，中断可补录。',link(web(591,740),'网页')+'有录音和补录逻辑，确认页未见独立删音或整段重录入口。'+link(dart('entry_form'),'Flutter 表单')+'的看展入口从相册选图。','用 iPhone Safari 和 Android Chrome 分别走正常采集、麦克风拒绝和中断恢复，保存后回听完整内容。'],
+ ['存储','稳定 ID、素材版本、首次入库时间和已有的发生时间与地点。',link(web(9,82),'网页')+'使用浏览器本地存储，'+link('backend/src/db.js','后端')+'另有 SQLite 数据表。两端共享同一批素材仍需确认。','先在同一浏览器重开，按 ID 取照片、语音和快门位置。补点评后核对 ID 不变、版本递增。'],
+ ['标签','根据可读素材与个人感受生成开放词表标签，每个词有依据。',link('backend/src/ai/rules.js','后端规则')+'和'+link(web(27,49),'网页规则')+'以类型、原文与点评为主，尚未看到对画面和音频的语义提炼。','用“光往后跑”生成“移动感”。区分根据原图判断、根据孩子原话推断两种依据。'],
+ ['召回','候选包含预览、线索与可用操作。支持按类型、时间、地点、用途筛选。',link(web(408,423),'网页')+'按字串匹配，'+link(dart('draft'),'Flutter 画稿页')+'按标题与意图互相包含筛选。复杂问法和时间地点过滤尚未覆盖。','同一张照片分别用原话和“有移动感的画面”查找。再缩小到美术馆二楼，打开正确原图。'],
+ ['关联与白板','让原件、想法、画稿可双向追溯。白板支持拖动、连线和换搭配。','本页用本地样例验证。PR #2 画稿记录部分引用，未见对应的反查与白板体验。','试摆不新增引用。保存后两端可查，二次组合可追溯。重开后位置和标注保留。'],
+ ['创作取用','孩子接受建议后才加入画稿，重新打开仍能回到原片段。',link(web(142,156),'网页')+'由音频时长估算等距排列。'+link('backend/src/ai/rules.js#L17-L38','后端建议')+'中的配色和间距尚为空。','先用标明来源的听感生成先疏后密的预览。保存孩子改动，再验证从路灯打开对应选段。']
+]);
+const decisions=[
+ ['eye','哪些特质可以复用','从原件核实的特征按片段和版本复用。换了主题或搭配就重新解释。既保留孩子的感想，也标明系统建议的依据。'],
+ ['cross','什么时候给孩子提示','先让素材相遇，孩子可跳过提示直接画。需要帮助时，先问观察问题，再给可改的做法。无联系可单换一件。'],
+ ['keep','创作意图可以后出现','保留按意图找素材的路径，同时允许先随机并置再产生想法。观察两种路径下，孩子各自想改什么、为什么。'],
+ ['link','怎样判断关联有用','从鼓点找到用过它的想法，保留其中一件换搭配。记录孩子是否主动沿旧引用探索，能否指出新作品借了什么、改了什么。']
+];
+$('decisions').innerHTML=decisions.map(x=>`<div class="panel"><h3 class="inline">${icon(x[0])}${x[1]}</h3><p>${x[2]}</p></div>`).join('');
+table('refs',['依据','对应内容'],[
+ ['<a href="creative-associations-research.md">本地研究笔记</a>、<a href="https://link.springer.com/content/pdf/10.3758/BF03197629.pdf" target="_blank" rel="noopener">情境与属性</a>、<a href="https://zacharyestes.org/wp-content/uploads/2026/01/Estes-Ward-2002-CRJ.pdf" target="_blank" rel="noopener">组合与新属性</a>','研究启发了本轮设计。<a href="https://pubmed.ncbi.nlm.nih.gov/34689011/" target="_blank" rel="noopener">随机刺激实验</a>也提示，随机并不能保证提升创意。是否适合孩子需实测。'],
+ [link('docs/project-guide.md','项目指南')+'、'+link(arc+'design.md','产品设计'),'参赛目标、四模块分工、里程碑及创作边界。'],
+ [link(spec,'灵感库规格')+'、'+link('openspec/specs/creative-middleware/spec.md','创意中间件')+'、'+link('openspec/specs/drawing-workspace/spec.md','绘画画布'),'七种来源、录音中断、版本、召回与作品引用的目标要求。'],
+ [link(arc+'interface.md','接口约定')+'、'+link(arc+'samples.json','七条样例'),'字段和示例取自仓库。插图、改写的点评与雨夜画稿用于解释需求，未使用真实儿童素材。'],
+ [link(arc+'tasks.md','归档任务')+'、'+link('prototype/app.js','网页代码')+'、'+link('backend/src/index.js','后端接口'),'按 2026 年 12 月 16 日核对的 PR #2 版本 78bd6fa。任务勾选与真机、儿童试玩记录分别核对。']
+]);
+$('links').innerHTML=[link(spec,'灵感库规格'),link(arc+'interface.md','模块接口'),link(arc+'samples.json','七条样例'),link(arc+'design.md','设计依据')].join('');
+
+
+
+const blocks=[
+ ['孩子点“收下”',['选择来源','按音乐、文字、画面进入七种入口。先判断能交付文件、摘录还是链接。'],['定位关注点','音频圈选起止，PDF 选页，截图标时间。拍照时可同步留下语音。'],['补充感受','可以只收素材。原句、摘录和个人点评分别记录，已有的时间地点一起带上。'],['预览并确认','回听或预览后交给存储。保存成功才显示新条目，失败建议保留可重试内容。'],'看展时说到一半按快门，照片、前后语音和快门位置作为同一条灵感交付。'],
+ ['保存与再次打开',['建立记录','存储分配稳定 ID、首版版本号和入库时间。拍摄时间另存，未知可留空。'],['关联原件','把实际文件或外链、片段定位、来源、点评关联到同一 ID。区分能回看和能打开出处。'],['维护当前版本','补写点评或修改素材时保留 ID，版本递增。向标签生产提供新版记录。'],['提供两种读取','召回可读当前字段。孩子或 Agent 选中 ID 后，读取原件、片段与感想。'],'同一浏览器重开，能用原 ID 看到原照片、回听语音，并核对补写的点评。'],
+ ['保存或更新后',['读取有效内容','只分析能读到的素材，优先看选中段落。外链可用标题、摘录和已有听感。'],['提炼新线索','开放词表允许出现新说法。可分别描述看见了什么、孩子的感受和联想到的事物。'],['注明每条依据','把每个词对应到图像、音频、摘录或个人原话。“像雨点”应说明来自孩子的听感。'],['按版本发布','核对 ID 和版本，对同一版本去重。发布后供检索，生成期间仍能查原字段。'],'“光往后跑”产生“移动感”。删除或改写原点评后，旧任务结果不会覆盖新标签。'],
+ ['孩子或 Agent 查询',['理解查询','拆出要找的线索和明确限制，如“上次在美术馆拍的、有移动感的画面”。'],['寻找候选','同时匹配当前标签、标题、原句、摘录和点评。按类型、时间、地点、用途过滤。'],['解释相关性','建议优先展示更符合明确条件且有证据的结果。同一 ID 的不同命中线索合并呈现。'],['交出可用候选','给出预览、命中原因、可用能力和稳定 ID。选定后由存储返回原件，已知 ID 可以直取。'],'用“有移动感的静止画面”与“玻璃上的光在跑”找到同一张图，并说明各自为何命中。']
+];
+blocks[3]=['有主题或随便逛',['确定起点','有主题就检索，没主题可随机抽取。有一件喜欢的，就固定它只换另一件。'],['找到素材','匹配当前标签、原句和点评，保留类型与可用性要求。随机挑选时不强求相似。'],['说明为什么出现','区分搜索命中、随机遇见、共同点与反差。随机抽到时不编造相关性。'],['取用原件','交出预览、ID、命中依据和可用操作。存储负责读回原片段。已知 ID 可直接打开。'],'没有输入主题也能看到两件不同的素材。固定夜车照片后，另一件能从鼓点换成摘录。'];
+blocks.push(
+ ['孩子或 Agent 取用',['判断要不要重看','直接回听无需计算。孩子换了主题、加入同伴素材或想找线索时，再看当前片段。'],['读原件与原话','依据这次的任务选观察角度。关注疏密就看间隔，关注告别就看最后消失的光。'],['分清证据和解释','几处亮点能从图中核对。“焦急”属于这次解读。仅有外链时只用已有的听感和标注。'],['交给本次创作','关联来源、片段和当前情境。可核实的细节可按版本复用，换主题后重新解释。'],'同一张夜车图，切换“快迟到了”和“舍不得离开”，可看到不同观察。原始标签不变。'],
+ ['两件以上素材相遇',['并置或试摆','先让孩子看、听、读。孩子可以先动手，再发现自己想画什么。无需提前组合全库。'],['找可能的联系','从共同节奏、相反方向、相似情绪或故事冲突中找线索。没有明显联系时允许直接换。'],['按需介入','孩子先说或画。想要提示时给一个观察问题，再按需展示一种做法，始终允许跳过。'],['带着联想继续','新意图可以引发新查询，或交给画布。把孩子自己的想法与 Agent 的提议分开。'],'能先从灯和鼓点想到“灯也在赶车”，也能不看提示，把最后一盏灯留在站台上。'],
+ ['孩子选择留下什么',['应用到画稿','只写入孩子采用的元素、参数和来源。拖动最后一盏灯，只改变这张画。'],['独立收藏','孩子主动选择时才另存为新灵感。保留孩子原话与参与素材的 ID、版本及片段。'],['成为下次的素材','新记录走存储与标签生产，可独立被找到，也能与第三件素材再组合。保留原引用。'],['回到来处','从画稿或新收藏逐层追溯。来源不可读时标识缺失，保留已写的内容与已有作品。'],'只留画稿不新增灵感。收藏后再组合，能回到夜车照片和 0 至 15 秒的鼓点。']
+);
+blocks[3]=['孩子有主题或随便看看',['确定起点','有主题就搜，没主题就抽取。已有一件素材，也可以打开它的关联。'],['寻找候选','按原文、特质、时间地点过滤，也可以沿历史引用找一起用过的素材。'],['解释为什么出现','区分搜索命中、过去用过、系统建议与随机抽取。没有依据就不编造原因。'],['按 ID 取用','已知 ID 时直接打开，取回片段、出处和点评。素材不可读时说明缺失。'],'知道 ID 时能直接打开。暂时没有标签或历史关系，也能自由浏览、试搭配。'];
+blocks[5]=['想要尝试组合',['摆放卡片','把原件、摘录或旧想法放到白板，拖动调整。试摆位置只存在于这张白板。'],['写下联系','孩子可选择两件素材连线并写一句。与系统候选分开，换掉预览不留记录。'],['按需给提示','先让孩子自己发现，再给观察问题，最后才给一种画法。可以直接跳过。'],['交给创作','取选中的来源进入画稿。也可先收下一句联想，或固定一件继续换搭配。'],'只换搭配不新增引用。手动连线两端可见，移除线条不影响已完成的作品。'];
+blocks.push(['保存后与下次打开',['记录一次','在新想法或画稿中保存采用的来源 ID、版本、片段和用途。手动联系单独保存。'],['双向查询','往前找出处，往后查哪些记录引用了它。展示直接和间接关系，并给出中间想法。'],['找曾经的搭配','按同一作品或想法中共同使用的来源找回另一件，保留共同出处。推荐不混入历史。'],['再次使用','带回白板，留下一件、换另一件。另建想法或画稿，已有引用和原件保持不变。'],'从鼓点找到“灯也在赶车”，沿它找到后来的画稿，再取回旧照片搭配另一句文字。']);
+const owners=[['import','素材导入'],['db','灵感存储'],['tag','入库特质生产'],['search','查找与取用'],['eye','消费时特质生产'],['network','关联白板'],['keep','创作与收藏'],['link','双向链接与复用']];
+$('breakdown').innerHTML=blocks.map((b,i)=>`<article class="mrow ${i<3?'make':i<5?'use':'mix'}"><div class="mrole"><span class="iconbox">${icon(owners[i][0])}</span><b>${owners[i][1]}</b><small>${b[0]}</small></div>${b.slice(1,5).map((a,j)=>`<div class="mstep"><h3>${a[0]}</h3><p>${a[1]}</p>${j===3?'':icon('arrow')}</div>`).join('')}<div class="mstep mpass"><h3>验收示例</h3><p>${b[5]}</p></div></article>`).join('');
+// 节点只保存自己实际引用的来源。反向引用、间接路径与共同使用记录均从此处计算。
+const boardKey='tonggan:architecture:links:v3';
+const makeRef=(id,how)=>({id,how,version:1,fragment:items[samples.findIndex((_,i)=>iid(i)===id)]?.pos||'完整记录'});
+const seeds=[
+ {id:'seed_lights',kind:'想法',title:'灯也在赶车',note:'灯和鼓点一样越挤越近，好像都在赶末班车。',refs:[makeRef(iid(5),'窗外的光'),makeRef(iid(0),'鼓点疏密')]},
+ {id:'seed_work',kind:'画稿',title:'雨夜回家的路',note:'沿用灯光的排列，最后两盏再拉开一点。',refs:[makeRef('seed_lights','沿用排列')]},
+ {id:'seed_wait',kind:'想法',title:'如果灯停下来等人',note:'让最后一盏留在站台，等落在后面的朋友。',refs:[makeRef('seed_lights','反过来想')]}
+];
+const seedIds=[iid(5),iid(0),'seed_lights','seed_work','seed_wait'];
+const board={local:{},ids:[...seedIds],xy:{},loose:[],created:[],focus:iid(0)};
+let scope=0,tab='ref',joining=null,zoom=1,cardSet=[],graph=[],visible=[],sizeW=890,sizeH=498,shift=0,move=null,canWrite=true;
+const normalId=n=>/^[a-z0-9_]+$/i.test(n);
+const getCard=id=>cardSet.find(c=>c.id===id);
+const sid=n=>n.id==='画稿'?n.uid:n.id;
+function externalIdeas(){
+ return [...seeds,...board.created].filter(c=>c.kind==='想法').map(c=>({id:c.id,text:c.title,card:true,part:c.refs.map(e=>e.id).join(' 与 ')}))
+}
+function originChain(id,seen=new Set()){
+ const n=getCard(id);
+ if(!n||seen.has(id))return id;
+ seen.add(id);return n.index!==undefined?trail(n.index):`${n.title} ← ${n.refs.map(r=>originChain(r.id,seen)).join(' ＋ ')}`
+}
+function locations(){
+ if(!scope||joining)return board.xy;
+ return board.local[board.focus+'_'+scope]??=(Object.create(null));
+}
+function compact(){
+ const xy=locations(),key=board.focus,from=connections(key).incoming.map(e=>e.from);
+ const groups=[[],[key],[]];
+ for(const id of visible)if(id!==key){
+   const level=from.includes(id)?0:graph.some(e=>e.from===key&&e.to===id)?2:groups[0].length<=groups[2].length?0:2;
+   groups[level].push(id)
+ }
+ groups.forEach((g,col)=>g.forEach((id,n)=>{if(!xy[id])xy[id]=[26+col*316,Math.max(28,163-101*(g.length-1))+202*n]}));
+ sizeW=Math.max(886,...visible.map(id=>xy[id][0]+W+25));sizeH=Math.max(475,...visible.map(id=>xy[id][1]+H+30));
+}
+function loadState(){
+ try{
+  const text=localStorage.getItem(boardKey);if(!text)return;
+  const a=JSON.parse(text),found=new Map(samples.map((s,i)=>[iid(i),i]));
+  Object.assign(board,a.board);for(const x of externalIdeas())found.set(x.id,x);
+  for(const v of a.pairs){
+   if(!normalId(v.uid)||!found.has(v.ai)||!found.has(v.bi))continue;
+   const n={...v,a:found.get(v.ai),b:found.get(v.bi)};
+   if(n.id==='画稿')drafts.set(v.key,n);
+   else{found.set(n.id,n);saved.unshift(n)}
+  }
+  nextId=a.nextId;Object.assign(board,a.board);
+ }catch(err){canWrite=false;$('saveStatus').textContent='浏览器未提供本地记录，仅本次打开有效'}
+}
+function persist(){
+ try{
+  if(!canWrite)throw Error();
+  const pairs=[...saved].reverse().concat([...drafts.values()]).map(n=>({uid:sid(n),id:n.id,text:n.text,lens:n.lens,key:n.key,ai:codeOf(n.a),bi:codeOf(n.b)}));
+  localStorage.setItem(boardKey,JSON.stringify({board,pairs,nextId}));
+  $('saveStatus').textContent='白板和收藏已保存在本机浏览器';$('shelfState').textContent='本机浏览器已保存，使用原文件和同一浏览器重开';
+ }catch(err){$('saveStatus').textContent=$('shelfState').textContent='本机存储不可用，改动仅本次打开有效'}
+}
+function buildGraph(){
+ const orig=items.map((o,i)=>({id:iid(i),kind:kinds[i],index:i,title:o.short,note:o.title,refs:[]}));
+ const cross=saved.concat([...drafts.values()]).map(n=>({id:sid(n),kind:n.id==='画稿'?'画稿':'想法',title:n.text,note:'来自灵感交叉 · '+lenses[n.lens],refs:[makeRef(codeOf(n.a),'搭配素材'),makeRef(codeOf(n.b),'搭配素材')]}));
+ cardSet=[...orig,...seeds,...board.created,...cross];
+ graph=cardSet.flatMap(c=>c.refs.map(r=>({...r,from:r.id,to:c.id}))).filter(e=>getCard(e.from)).concat(board.loose.map(e=>({...e,loose:true})));
+ if(!getCard(board.focus))board.focus=iid(0);
+ board.ids=board.ids.filter(id=>getCard(id));include(board.focus);
+}
+function include(id){if(!board.ids.includes(id))board.ids.push(id)}
+function nearby(id,radius){
+ const set=new Set([id]);for(let i=0;i<radius;i++){const prev=new Set(set);for(const e of graph){if(prev.has(e.from))set.add(e.to);if(prev.has(e.to))set.add(e.from)}}return [...set]
+}
+function connections(id){
+ const incoming=graph.filter(e=>!e.loose&&e.to===id),used=graph.filter(e=>!e.loose&&e.from===id);
+ const partners=used.flatMap(e=>getCard(e.to).refs.filter(r=>r.id!==id).map(r=>({id:r.id,via:e.to})));
+ const later=used.flatMap(e=>graph.filter(n=>!n.loose&&n.from===e.to&&!used.some(x=>x.to===n.to)).map(n=>({id:n.to,via:e.to})));
+ const manual=board.loose.filter(e=>e.from===id||e.to===id).map(e=>({...e,id:e.from===id?e.to:e.from}));
+ return {incoming,used,partners,later,manual}
+}
+const titles=id=>getCard(id)?.title||'来源不可用';
+const shorten=(s,n=14)=>s.length>n?s.slice(0,n)+'…':s;
+const W=202,H=148;
+function arrange(ids){
+ const spots=[[26,36],[26,291],[342,163],[658,36],[658,291]];
+ ids.forEach((id,i)=>{board.xy[id]=spots[i]||[26+((i-5)%3)*316,506+Math.floor((i-5)/3)*201]});
+}
+function fitPositions(){
+ if(scope&&!joining){compact();return}
+ if(!board.xy[seedIds[0]])arrange(seedIds);
+ const allPlaced=Object.values(board.xy);
+ for(const id of visible)if(!board.xy[id]){
+  for(let k=0;;k++){
+   const pos=[26+(k%3)*316,36+Math.floor(k/3)*221];
+   if(allPlaced.every(([x,y])=>Math.abs(pos[0]-x)>W+8||Math.abs(pos[1]-y)>H+8)){
+     board.xy[id]=pos;allPlaced.push(pos);break
+   }
+  }
+ }
+ sizeW=Math.max(886,...visible.map(id=>board.xy[id][0]+W+25));sizeH=Math.max(475,...visible.map(id=>board.xy[id][1]+H+30));
+}
+function graphic(c,prefix){
+ const p=prefix+c.id;
+ if(c.index!==undefined&&[0,1,5,6].includes(c.index)||c.id==='seed_work')return `<div class="tileart">${art(c.id==='seed_work'?6:c.index,p,true)}</div>`;
+ return `<div class="tilewords">${clean(c.note)}</div>`
+}
+function tile(c,pos,prefix='on'){
+ const [x,y]=pos,kind=c.index!==undefined?'source':c.kind==='画稿'?'work':'thought';
+ return `<button type="button" class="slip ${kind}" data-card="${c.id}" style="left:${x}px;top:${y}px" aria-pressed="${c.id===board.focus}" aria-label="${clean(c.kind+' '+c.title)}"><span class="slabel">${icon(c.index!==undefined?items[c.index].i:c.kind==='画稿'?'pencil':'keep')}${c.kind}<span>${c.id.startsWith('seed_')?'示例':c.index!==undefined?'素材':'我的'}</span></span><b>${clean(c.title)}</b>${graphic(c,prefix)}</button>`
+}
+function wire(e,xy,prefix){
+ const [ax,ay]=xy[e.from],[bx,by]=xy[e.to],dx=bx-ax,dy=by-ay;
+ const horiz=Math.abs(dx)>Math.abs(dy)*.92;
+ const offX=horiz?(W/2+4)*Math.sign(dx):0,offY=horiz?0:(H/2+5)*Math.sign(dy);
+ const x=ax+W/2+offX,y=ay+H/2+offY,X=bx+W/2-offX,Y=by+H/2-offY;
+ const cx=(x+X)/2,cy=(y+Y)/2;
+ const path=horiz?`M${x} ${y}C${cx} ${y} ${cx} ${Y} ${X} ${Y}`:`M${x} ${y}C${x} ${cy} ${X} ${cy} ${X} ${Y}`;
+ const color=e.temp?'#a16621':e.loose?'#7563bb':'#248777';
+ const label=shorten(e.how,7),w=Math.max(label.length*13+13,48);
+ return `<g><path d="${path}" stroke="${color}" stroke-width="${e.temp?1.9:2}" ${e.temp?'stroke-dasharray="6 6"':''} fill="none" ${e.loose||e.temp?'':`marker-end="url(#${prefix}tip)"`}/><rect x="${cx-w/2}" y="${cy-11}" width="${w}" height="22" rx="6" fill="#fff" stroke="${color}" stroke-opacity=".25"/><text x="${cx}" y="${cy+4}" fill="${color}" text-anchor="middle" font-size="12">${clean(label)}</text></g>`;
+}
+function wireLayer(edges,xy,prefix){
+ return `<defs><marker id="${prefix}tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path fill="#248777" d="M0 0L10 5L0 10Z"/></marker></defs>`+edges.map(e=>wire(e,xy,prefix)).join('');
+}
+function paintLinks(){
+ const edges=graph.filter(e=>visible.includes(e.from)&&visible.includes(e.to));
+ if(joining&&joining.b)edges.push({from:joining.a,to:joining.b,temp:true,how:'试搭配'});
+ $('threads').innerHTML=wireLayer(edges,locations(),'live')
+}
+function scaleTo(next){
+ zoom=Math.max(.43,Math.min(1.4,next));
+ const plane=$('plane');plane.style.width=sizeW+'px';plane.style.height=sizeH+'px';
+ plane.style.transform=`scale(${zoom})`;plane.style.transformOrigin='0 0';
+ $('surface').style.width=sizeW*zoom+'px';$('surface').style.height=sizeH*zoom+'px';
+ $('fit').textContent=Math.round(100*zoom)+'%';
+}
+function fitBoard(){if(!$('board').hidden)scaleTo(Math.min(1.13,Math.max(.67,($('scrollboard').clientWidth-2)/sizeW)))}
+function panTo(id){
+ const v=$('scrollboard'),pos=locations()[id];if(!pos)return;
+ const x=pos[0]*zoom,y=pos[1]*zoom;
+ if(x<v.scrollLeft||x+W*zoom>v.scrollLeft+v.clientWidth)v.scrollLeft=x+W*zoom/2-v.clientWidth/2;
+ if(y<v.scrollTop||y+H*zoom>v.scrollTop+v.clientHeight)v.scrollTop=y+H*zoom/2-v.clientHeight/2;
+}
+function drawBoard(refit=false,msg=''){
+ buildGraph();visible=scope?nearby(board.focus,scope):[...board.ids];
+ if(joining)for(const id of [joining.a,joining.b])if(id&&!visible.includes(id))visible.push(id);
+ fitPositions();pressed('scope','data-scope',scope);
+ $('pool').innerHTML='<option value="">添加或定位卡片</option>'+cardSet.map(c=>`<option value="${c.id}">${c.kind} · ${clean(shorten(c.title,20))}</option>`).join('');
+ $('cards').innerHTML=visible.map(id=>tile(getCard(id),locations()[id])).join('');
+ paintLinks();scaleTo(zoom);if(refit)fitBoard();
+ if(!$('board').hidden)panTo(joining?.b||board.focus);
+ $('guide').textContent=msg||(joining?joining.b?'虚线只是预览。写下联系并保存后，才能从两端查到。':'再选一张卡。也可以从上面的列表添加。':scope?'只展示已确认关系。切回整张白板可以继续摆放。':'拖动卡片试摆，点选后查看它的来源和后续创作。');
+ inspector()
+}
+function selectCard(id){
+ if(!getCard(id))return;
+ include(id);
+ if(joining){
+  if(id===joining.a){$('guide').textContent='请选择另一张不同的卡片。';return}
+  joining.b=id;drawBoard();return
+ }
+ board.focus=id;tab='ref';drawBoard();persist()
+}
+function openBoard(ids,focus=ids[0]){
+ buildGraph();for(const id of ids)if(getCard(id))include(id);
+ board.focus=focus;tab='ref';scope=0;joining=null;persist();drawBoard(true);
+ if(location.hash!=='#board')location.hash='board';
+}
+function bucket(label,rows){
+ if(!rows.length)return '';
+ return `<div class="bucket"><b>${label}</b>${rows.map(([id,why])=>`<button class="neighbor" data-jump="${id}"><span>${clean(titles(id))}<small>${clean(why)}</small></span>${icon('right')}</button>`).join('')}</div>`
+}
+function suggestions(c){
+ let rows=[];
+ if(c.index!==undefined)rows=matches[c.index].map(([i,why],j)=>[iid(i),j?'反差':'相似',why]);
+ const baseIds=new Set(c.refs.map(e=>e.id));
+ if(!rows.length){
+  const src=c.refs.map(r=>getCard(r.id)).find(x=>x&&x.index!==undefined);
+  if(src)rows=matches[src.index].filter(([n])=>!baseIds.has(iid(n))).map(([n,why])=>[iid(n),'沿来源找',src.title+' · '+why])
+ }
+ const pool=items.map((_,i)=>iid(i)).filter(id=>id!==c.id&&!baseIds.has(id)&&!rows.some(r=>r[0]===id));
+ rows.push([pool[shift%pool.length],'偶遇','从其他样例中抽取，可以不采用。']);
+ return `<p class="micro">建议只供试摆。相似与反差来自预写样例，保存前不会出现在引用记录里。</p>`+rows.map(([id,how,why])=>`<button data-propose="${id}" class="neighbor suggest"><span><em>${how}</em>${clean(titles(id))}<small>${clean(why)}</small></span>${icon('right')}</button>`).join('')+'<button class="more" id="moreChoice">再随机遇见一件</button>'
+}
+function inspector(){
+ const c=getCard(board.focus),r=connections(c.id),side=$('inspector');
+ if(joining){
+  const {a,b}=joining;
+  side.innerHTML=`<div class="line"><h2>试试新的联系</h2><button class="more" data-action="cancel">取消</button></div><div class="compose">${clean(titles(a))}<b>＋</b>${b?clean(titles(b)):'再选一张卡'}</div>`+
+  (b?`<label for="relationText">这两件东西让你想到什么？</label><textarea id="relationText" rows="3" maxlength="120" placeholder="写一句自己的发现"></textarea>
+  <div class="relButtons"><button class="btn solid" data-action="idea">收藏为新灵感</button><button class="btn" data-action="work">留在画稿</button><button class="btn" data-action="link">只标记联系</button></div>
+  <p class="micro">收藏或存画稿会新建一张卡，引用两件来源。只标记联系会在两张卡之间写下这句话，不增加作品。</p>`:`<p class="micro">选白板上的卡，或用上方列表找一件新素材。只摆在一起，不会新增引用。</p>`);return;
+ }
+ const lead=c.index!==undefined?items[c.index].pos+' · '+c.id:'来源 '+c.refs.length+' 件';
+ side.innerHTML=`<div class="line"><span class="tiny">${c.kind} · ${clean(lead)}</span>${c.index!==undefined?'<a href="#sources" id="detailGo" class="more">看记录</a>':''}</div><h2>${clean(c.title)}</h2><p class="micro">${clean(c.note)}</p>
+ <button class="btn solid reuse" data-action="reuse">${icon('cross')}带它再试 / 连线</button>
+ <div class="seg"><button data-tab="ref" aria-pressed="${tab==='ref'}">已有关系</button><button data-tab="discover" aria-pressed="${tab==='discover'}">发现搭配</button></div>
+ <div class="netlist">${tab==='discover'?suggestions(c):
+ bucket('它来自哪里',r.incoming.map(e=>[e.from,e.how+' · '+e.fragment+' · 版本 '+e.version]))+
+ bucket('它启发了什么',r.used.map(e=>[e.to,getCard(e.to).kind+' · '+e.how]))+
+ bucket('后来又启发了什么',r.later.map(e=>[e.id,'通过“'+shorten(titles(e.via))+'”间接关联']))+
+ bucket('和它一起用过',r.partners.map(e=>[e.id,'共同用于“'+shorten(titles(e.via))+'”']))+
+ (r.manual.length?`<div class="bucket"><b>我标记的联系</b>${r.manual.map(m=>`<div class="linkrow"><button class="neighbor" data-jump="${m.id}"><span>${clean(titles(m.id))}<small>${clean(m.how)}</small></span></button><button class="more" data-unlink="${m.key}">移除连线</button></div>`).join('')}</div>`:'')||
+ '<p class="micro">这件素材还没有保存过的关系。可以先看看搭配建议。</p>'}</div>`;
+ if(c.kind!=='画稿'){
+ const experiment=document.createElement('button');experiment.className='more';experiment.id='sendMix';experiment.textContent='固定这件，去灵感交叉';
+ experiment.onclick=()=>{const n=c.index??[...saved,...externalIdeas()].find(x=>x.id===c.id);
+  if(n!==undefined){switchPair(n,c.index!==undefined?mate[n]:pickOne(c.refs.map(e=>getCard(e.id)?.index)),'已保留白板上的这一件。换一个搭配或切换主题，看看有什么不同。',true);location.hash='mix'}};
+ side.querySelector('.reuse').after(experiment);
+ }
+ const go=$('detailGo');if(go)go.onclick=()=>{src=c.index;setStep(4);record()};
+}
+function finishPair(action){
+ const {a,b}=joining,txt=$('relationText').value.trim();
+ if(!txt){$('guide').textContent='请先写一句发现，再决定留在哪里。';$('relationText').focus();return}
+ const id='entry_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+ if(action==='link'){
+  const old=board.loose.find(e=>[e.from,e.to].includes(a)&&[e.from,e.to].includes(b)&&e.how===txt);
+  if(!old)board.loose.push({from:a,to:b,key:id,how:txt});
+ }else{
+  const kind=action==='work'?'画稿':'想法';
+  board.created.push({id,kind,title:txt,note:kind==='想法'?'在白板上收藏的联想':'白板记录的画稿构想',refs:[makeRef(a,'取自'),makeRef(b,'搭配')]});
+  include(id);board.focus=id
+ }
+ joining=null;tab='ref';scope=1;drawBoard(false,action==='link'?'这条手动联系可以从两端查看或移除。':'已保留两件来源。点开任意来源，可以反查这次创作。');persist()
+}
+$('inspector').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {action,jump,tab:t,propose,unlink}=b.dataset;
+ if(t){tab=t;inspector()}
+ if(jump)selectCard(jump);
+ if(propose){joining={a:board.focus,b:propose};include(propose);scope=0;drawBoard(false,'虚线是这次搭配的预览。可以换一张卡，或取消。')}
+ if(unlink){const old=board.loose.find(e=>e.key===unlink);board.loose=board.loose.filter(e=>e.key!==unlink);drawBoard(false,'两端的手动连线已移除，素材不变。');persist();
+ const rev=document.createElement('button');rev.className='more';rev.textContent='撤销';rev.onclick=()=>{board.loose.push(old);drawBoard(false,'已恢复原来的连线。');persist()};$('guide').append(rev)}
+ if(b.id==='moreChoice'){shift+=1+Math.floor(Math.random()*2);inspector()}
+ if(action==='reuse'){joining={a:board.focus,b:null};scope=0;drawBoard()}
+ if(action==='cancel'){joining=null;drawBoard()}
+ if(['idea','work','link'].includes(action))finishPair(action)
+};
+$('scope').onclick=e=>{const b=e.target.closest('[data-scope]');if(!b)return;scope=+b.dataset.scope;drawBoard(true)};
+$('pool').onchange=e=>{if(e.target.value)selectCard(e.target.value)};
+$('tidy').onclick=()=>{scope=0;arrange(board.ids);drawBoard(true,'已重新排列卡片，原有引用和连线不变。');persist()};
+$('fit').onclick=()=>{fitBoard();panTo(board.focus)};
+$('shrink').onclick=()=>{scaleTo(zoom-.12);panTo(board.focus)};
+$('grow').onclick=()=>{scaleTo(zoom+.12);panTo(board.focus)};
+const elCards=$('cards');
+function putAt(id,x,y,el){
+ const p=[Math.max(6,Math.min(sizeW-W-6,x)),Math.max(6,Math.min(sizeH-H-6,y))];
+ locations()[id]=p;el.style.left=p[0]+'px';el.style.top=p[1]+'px';paintLinks()
+}
+elCards.onpointerdown=e=>{
+ const el=e.target.closest('[data-card]');if(!el||e.button!==0)return;
+ const id=el.dataset.card;move={el,id,x:e.clientX,y:e.clientY,p:[...locations()[id]],moved:false};el.setPointerCapture(e.pointerId)
+};
+elCards.onpointermove=e=>{
+ if(!move)return;const {id,x,y,p,el}=move;
+ if(Math.abs(e.clientX-x)+Math.abs(e.clientY-y)<5&&!move.moved)return;
+ move.moved=true;el.classList.add('moving');putAt(id,p[0]+(e.clientX-x)/zoom,p[1]+(e.clientY-y)/zoom,el)
+};
+let dragged='';
+elCards.onpointerup=elCards.onpointercancel=e=>{
+ if(!move)return;const {el,moved,id}=move;move=null;el.classList.remove('moving');
+ if(moved){dragged=id;setTimeout(()=>dragged='',260);persist()}
+};
+elCards.onclick=e=>{const b=e.target.closest('[data-card]');if(b&&dragged!==b.dataset.card)selectCard(b.dataset.card)};
+elCards.onkeydown=e=>{
+ const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],el=e.target.closest('[data-card]');if(!dir||!el)return;
+ e.preventDefault();const id=el.dataset.card,[x,y]=locations()[id];putAt(id,x+dir[0]*12,y+dir[1]*12,el);persist()
+};
+$('openNetwork').onclick=()=>openBoard([iid(src)]);
+$('pairOnBoard').onclick=()=>{openBoard([codeOf(mixA),codeOf(mixB)]);joining={a:codeOf(mixA),b:codeOf(mixB)};drawBoard(true);};
+table('relationRules',['关系','产生条件','在另一端看到什么','再次使用时'],[
+ ['来源与片段','收下时记录原件 ID、版本、出处和页码或时间段。','从画稿经引用回到原图、原句或选段。','按 ID 直接取用，原件有变化时核对版本。'],
+ ['实际引用','保存画稿，或主动收藏想法时，只记录实际采用的素材。','原件显示直接引用。经由另一条想法产生的后续创作另列，并显示路径。','沿用旧想法可另建画稿，每次如何改动由各自画稿保留。'],
+ ['一起用过','同一条已保存的想法或画稿中出现两件素材。','从任意一件可查到另一件，并说明曾在哪次创作里搭配。','允许固定一件换另一件。共同使用不能推出两者永久相似。'],
+ ['手动联系','孩子在两张卡之间写下自己的观察并保存。','两端可读到同一句话。移除连线后两边同步变化。','保留联想线索，单独连线不代表已经用在作品里。'],
+ ['潜在搭配','按当前特质找到相似或反差，或自由抽取。','只在发现区和虚线预览出现，不计入使用历史。','换掉、取消或继续试。并排摆放与跳过建议都不新增引用。']
+]);
+function boardPaper(){
+ const xy={};seedIds.forEach((id,i)=>xy[id]=[[26,36],[26,291],[342,163],[658,36],[658,291]][i]);
+ $('boardPrint').innerHTML=`<div class="printNet"><div class="paperStage"><svg width="886" height="475">${wireLayer(graph.filter(e=>!e.loose&&seedIds.includes(e.to)),xy,'paper')}</svg>${seedIds.map(id=>tile(getCard(id),xy[id],'prt')).join('')}</div></div><div><h2>一条引用，两端都能查</h2><p>点“灯也在赶车”，能回到夜车照片和 0 至 15 秒的鼓点。打开鼓点，也能看到它启发了这条想法。</p><p>“雨夜回家的路”和“如果灯停下来等人”沿用了这个想法。两者和鼓点是间接关联。</p><p>换一件搭配时先试摆。主动收藏后再新建有出处的记录。</p></div>`
+}
+function restoreBoard(){
+ loadState();buildGraph();boardPaper();showShelf();showPair();
+}
+window.addEventListener('resize',()=>{if(!$('board').hidden)fitBoard()});
+function view(){
+ const hash=location.hash.slice(1),id=['overview','board','mix','modules','sources','journey','plan'].includes(hash)?hash:'overview';
+ all('.view').forEach(v=>v.hidden=v.id!==id);
+ all('.nav a').forEach(a=>a.hash==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ scrollTo(0,0);if(id==='board')drawBoard(true);if(id==='sources')updateSource();requestAnimationFrame(drawWires);
+}
+$('output').onclick=()=>window.print();
+window.addEventListener('hashchange',view);
+window.addEventListener('resize',drawWires);
+new ResizeObserver(drawWires).observe($('map'));
+restoreBoard();story();record();showPhase();consume();view();
+document.fonts.ready.then(drawWires);
+const fixedNodes=[0,1,2,2,1,0,0,1,2].map((j,i)=>{let x=24+362*j,y=52+172*Math.floor(i/3);return {x,y,W:290,R:x+290,B:y+114,X:x+145,Y:y+57}});
+paintWires($('printwires'),fixedNodes,'print');
+$('mixpaper').innerHTML=`<div class="papergrid"><div><div class="art">${art(5,'paper1')}</div><h3>夜车窗边</h3><p>入库时，孩子记下“光往后跑”。</p><p>取用时，想画焦急就观察光的间距，想画告别就看最后一束光。</p></div><div><div class="art">${art(0,'paper2')}</div><h3>一段鼓点</h3><p>孩子说最后几个鼓点挨得很近。</p><p>再听听两声之间的间隔。哪些地方像在催人，哪些地方像在等人？</p></div><section class="pgresult"><b>“灯也在赶车”</b><p>一种可能的联想。让灯跟着鼓点越挤越近，把最后一盏留在站台。孩子也可以想到另一种画法。</p><p>只留在画稿时，记录这一次的排列。另存为灵感时，新记录同时指向照片和那段声音。再从“赶车”出发，找下一件素材。</p><p>联想示例为产品设计演示，未连接模型。</p></section></div>`;
+function updateSource(){buildGraph();const r=connections(iid(src));$('sourceRefs').textContent='直接引用 '+r.used.length+' 条　后续联想与作品 '+new Set(r.later.map(e=>e.id)).size+' 条　手动联系 '+r.manual.length+' 条'}
+$('boardAnchor').onclick=()=>openBoard(seedIds,iid(0));
+let printState;
+window.addEventListener('beforeprint',()=>{
+ printState=[mode,role,material,edited,step];step=4;story();
+ setMode('all');role='agent';material=0;edited=true;consume();drawWires()
+});
+window.addEventListener('afterprint',()=>{
+ if(!printState)return;
+ [mode,role,material,edited,step]=printState;story();setMode(mode);consume();printState=null;
+});
+
+</script>
+<style>
+@page{size:A3 landscape;margin:12mm 14mm}
+@media print {
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{background:white;font-size:14px;--font:"Heiti SC","Microsoft YaHei","Noto Sans CJK SC","Arial Unicode MS",sans-serif}
+#wires{display:none}
+#printwires{display:block}.printline{display:inline;font-size:13px;color:#415965}#route{display:none}
+.nodes{column-gap:72px}
+.map .node{border-width:1px}
+.map .lane.bottom span{display:none}
+.story .return{display:none}
+.road{grid-template-columns:repeat(5,1fr);gap:22px}
+#journey .engine{padding:11px 18px}
+#journey .blockhead{margin-top:12px}
+#journey .timeline{margin:5px 0}
+#journey th,#journey td{padding:5px 10px;font-size:12.5px}
+#journey .artboard svg{max-height:226px}
+#journey .phase{padding:9px 0;margin-bottom:6px}
+#journey .artboard .line{display:none}
+#journey .seg{display:none}
+#journey .consumelist button{padding:5px 10px}
+#journey .consumelist .pickinfo{padding:6px 10px}
+#journey .consumelist small{margin-top:0}
+.wrap{width:1400px;max-width:none}
+.top,.nav,.seg,.btn,.stepactions,.more,.basics,.record details,.sourcepick,footer,.lane em,.return{display:none!important}
+.view,.view[hidden]{display:block!important;break-before:page}
+.view:first-child{break-before:auto}
+.intro{margin:0 0 18px}.intro h1{font-size:28px}.intro p{font-size:14px;margin-top:5px}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:16px}
+.map{height:490px;min-height:490px;grid-template-rows:40px 145px 80px 145px 58px;padding:20px 24px 0}.node{padding:12px 16px;gap:6px}
+.lane{margin-bottom:13px}.node .heading{font-size:16px}.node .copy,.node .out{font-size:13px}
+.story{display:flex}.story .art{aspect-ratio:2.4;align-self:stretch;margin-bottom:0}.storytop{padding:10px 18px}.storybody{padding:14px 18px;gap:7px}.example b{display:inline;margin-right:6px}
+.caption{margin-top:11px}
+.sourcegrid{display:block}.sourcebody{grid-template-columns:32% 1fr;margin:15px 0}.sourcebody .art{aspect-ratio:2.25}
+.blockhead{margin:20px 0 10px}h2{font-size:19px}
+th,td{padding:7px 13px;font-size:13px;line-height:1.48}
+.record,.engine,.road,.priority div{padding:14px 18px}
+.phase{margin-bottom:10px;padding:12px 0}
+.fields>div{padding:5px 0}
+.consumebody{margin-top:8px;grid-template-columns:1.1fr 1fr}.consumelist{gap:5px}.consumelist button{padding:7px 12px}
+.timeline{margin:9px 0}.timeline button{gap:3px}
+.artboard svg{max-height:267px}.artboard .line{display:none}
+.road p,.priority p{margin-top:5px;font-size:13px;line-height:1.55}
+.priority{gap:9px}
+.mnum{margin-bottom:5px}
+#plan .blockhead{margin-top:13px;margin-bottom:9px}
+#plan td,#plan th{padding:6px 12px}
+}
+</style>
+<style>
+@media print{
+ .map{grid-template-rows:34px 114px 58px 114px 58px 114px 45px;min-height:557px;height:557px;padding:18px 24px 0}
+ .lane h2{font-size:16px}.node .copy{font-size:14px}
+ .lane,.lane.bottom,.lane.last{margin:0}
+ .storytop{padding:17px}.storybody{padding-top:20px;gap:13px}.story .art{aspect-ratio:1.8}
+ .storybody h3{font-size:20px}.storybody .example b{display:block}
+ #modules .mrow{gap:25px;padding:12px 0}
+ #modules .mrole b{font-size:15px}
+ #modules .mrole{gap:4px}
+ #modules .mrole small{font-size:12px}
+ #modules .mstep p{font-size:12.6px;margin-top:5px;line-height:1.52}
+ #modules .mstep h3{font-size:14px}
+ #modules .mpass{padding:8px 12px;margin:-3px 0}
+ #modules .notes3,#modules .blockhead,#mixlive{display:none}
+ #mixpaper{display:block;padding:20px}
+ .papergrid{display:grid;gap:20px;grid-template-columns:1fr 1fr 1.3fr}
+ .papergrid .art{aspect-ratio:2.7;border-radius:10px;margin-bottom:9px}
+ .papergrid p{font-size:14px;margin:7px 0;color:var(--sub)}
+ .papergrid h3{font-size:17px}
+ .pgresult{background:#fff2df;border-radius:12px;padding:18px}
+ .pgresult b{font-size:22px}
+ #plan .priority div{padding:10px 13px}
+ #plan th,#plan td{font-size:12.7px;padding:5px 10px}
+ #plan .priority p{font-size:12.7px}
+ #plan .road{padding:12px 17px}
+ #plan .road p{font-size:13px}
+ #sources .insight{font-size:13px;padding:10px}
+ .mrow{break-inside:avoid}
+ .map .node{opacity:1!important}
+ .mix .nodes .node{opacity:1}
+}
+</style>
+<style>
+.sourceBack{font-size:13px;color:var(--green);padding:11px 14px;border-radius:10px;background:#edf7f4;margin-top:15px;flex-wrap:wrap}
+.story #tryPair{justify-content:center;border:0;color:var(--green);background:none;margin:10px auto 14px}
+.story #openNetwork{margin:0 18px}
+@media screen and (max-width:1130px) and (min-width:761px){
+.story #openNetwork{grid-row:4;grid-column:1;margin:0 18px 16px}.story #tryPair{grid-row:4;grid-column:2;margin:5px auto 12px 6px}
+}
+@media print{
+ #boardPrint .slip{display:flex!important}
+ .sourceBack{display:none}
+ #modules #breakdown .mrow{padding:11px 0}
+ #modules .mpanel{padding:0 17px}
+}
+</style>
+<style>
+#sendMix{margin:-4px 0 14px;font-size:13px}
+.story #tryPair{display:flex;align-items:center;gap:4px}
+#board .tiny{overflow-wrap:anywhere}
+.boardFoot button:hover{background:var(--mint)}
+#inspector .reuse{display:flex}
+@media print{
+#plan .road{padding:8px 13px}
+#plan .intro{margin-bottom:12px}
+#plan th,#plan td{padding:5px 11px;line-height:1.36;font-size:12.3px}
+#plan .blockhead{margin:10px 0 6px}
+#plan .priority div{padding:8px 12px}
+#plan .priority p{margin:4px 0 0;line-height:1.42}
+#plan .mnum{width:30px;height:30px}
+}
+</style></body>
+</html>
