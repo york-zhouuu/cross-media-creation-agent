@@ -1,0 +1,4 @@
+interface:
+  display_name: "通感创作"
+  short_description: "用孩子收藏的素材提出创意，在腾讯设计中试用并核对来源"
+  default_prompt: "用 $tonggan-create 把鼓点甲的节奏借给我画的星星，先给我看预览。"

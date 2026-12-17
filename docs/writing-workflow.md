@@ -4,6 +4,8 @@
 
 贯穿手册的例子是**细化灵感库的「看展拍照说一句」**。项目的其他模块也可以照同样的流程协作。
 
+本轮按 [Codex 与 Ardot 项目设计](../openspec/changes/add-cross-media-creation-prototype/design.md) 协作。文中的看展拍照继续作为导入示例。讨论作品侧需求时，请分别写清通感保留的来源、Codex 的判断与 Ardot 可核实的结果。新版本见[首版验证说明](inspiration-library-mvp.md)。
+
 ## 1 第一次打开项目
 
 ### 在 Agent 里开始

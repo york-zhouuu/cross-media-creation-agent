@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"id": "beat-a", "version": 1, "title": "鼓点甲", "type": "music", "file": "beat-a.wav", "start_ms": 1000, "end_ms": 9000, "origin": "合成样例", "note": "最后几下越来越近"},
+    {"id": "beat-b", "version": 1, "title": "鼓点乙", "type": "music", "file": "beat-b.wav", "start_ms": 1000, "end_ms": 9000, "origin": "合成样例", "note": "先挨在一起，再慢慢散开"},
+    {"id": "phrase-a", "version": 1, "type": "text", "title": "夜路", "text": "雨点像在给夜路打拍子", "origin": "项目文字样例"}
+  ]
+}
