@@ -1,0 +1,18 @@
+services:
+  relay:
+    build: .
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN}
+      READER_HASH: ${READER_HASH:?set READER_HASH}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:17860:17860"
+    volumes:
+      - relay-data:/data
+volumes:
+  relay-data:

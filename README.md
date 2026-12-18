@@ -2,7 +2,44 @@
 
 **孩子在腾讯设计 Ardot 里画一颗星，借一段自己收藏的鼓点把它排成星河，然后亲手挪动其中一颗。** 通感让孩子把已有的灵感带进正在使用的工具，也能从下一次创作回到原来的那段声音。
 
-2026 年 12 月 17 日更新。首版采用 **通感灵感库 + 通感创意 Skill + Codex + Ardot**。本地素材预览可运行。Ardot 连接、真实作品读写、重开回查和儿童试玩仍待验证。
+2026 年 12 月 18 日更新。首版采用 **通感灵感库 + 通感创意 Skill + Codex + Ardot**。P0 已在独立 Ardot 测试稿完成两组星形排列、单颗移动恢复与跨连接回读。真实选区、个人素材和儿童试玩仍待验证。
+
+[查看 P0 结果与导出图](openspec/changes/verify-ardot-star-rhythm/result.md) · [试听两段鼓点](openspec/changes/verify-ardot-star-rhythm/evidence/listen.html) · 架构图保留联调前的设计快照。
+
+## 项目推进顺序
+
+按 [P0–P5 路线图](docs/inspiration-library-mvp.md#项目推进顺序) 依次推进。P0 和 [P1.1 统一记录](openspec/changes/add-inspiration-records-and-sound-capture/p1-1-result.md)已验证。[P1.2 第一批](openspec/changes/connect-codex-sound-picker/result.md)已跑通从操作页收藏、重开 Codex 后回听和查原话。[P1.2 第二批至 P1.4](docs/p1-collection-results.md)已完成本机联合测试。[P1.5 手机采集与电脑接收](openspec/changes/pair-mobile-capture-relay/result.md)已通过本机隔离联调，未发布到公网，实体设备与跨网使用仍待验收。
+
+| 阶段 | 目标 |
+| --- | --- |
+| P0 | 验证 Codex 与 Ardot 的创作能力 |
+| P1 | [灵感库基础能力 · 素材导入与存储](docs/p1-inspiration-capture.md) |
+| P2 | [特质生产 · 理解孩子收藏的内容](openspec/changes/produce-inspiration-traits/proposal.md) |
+| P3 | 灵感发现 · 检索、关联、随机探索 |
+| P4 | 创意消费 · 交叉联想与跨媒介转换 |
+| P5 | 作品关联 · 记录、回查与再次创作 |
+
+### 灵感库当前进展
+
+感受和灵感共用同一种表达记录。给片段补一句、单独收藏这句话、临时用一段声音，是三个不同的操作。取消单独收藏后，片段下的原话仍然保留。
+
+[产品设计](openspec/changes/add-inspiration-records-and-sound-capture/design.md) · [统一记录规格](openspec/changes/add-inspiration-records-and-sound-capture/specs/inspiration-records/spec.md) · [声音收藏规格](openspec/changes/add-inspiration-records-and-sound-capture/specs/sound-capture/spec.md) · [实施与验收任务](openspec/changes/add-inspiration-records-and-sound-capture/tasks.md)
+
+[QQ 音乐标记](openspec/changes/capture-qq-music-links/proposal.md) · [画面收藏](openspec/changes/capture-image-regions/proposal.md) · [文字摘录](openspec/changes/capture-text-excerpts/proposal.md) · [操作页与启动说明](experiments/beat-picker/capture/README.md)
+
+### 手机采集与电脑接收
+
+手机扫电脑生成的一次性二维码，拍、录、写或选择文件。收下后先保存在手机上，网络恢复时经中转投递密文。电脑接收程序独立运行，读回本地库后才确认。下一次打开 Codex，用 `recent_mobile` 查看已到电脑的素材。长期收藏与配对密钥保留在电脑，中转只作临时保管。
+
+[P1.5 提案](openspec/changes/pair-mobile-capture-relay/proposal.md) · [设计与数据边界](openspec/changes/pair-mobile-capture-relay/design.md) · [手机与电脑启动说明](mobile/README.md) · [中转部署](mobile/deploy/README.md)
+
+### P2 特质生产 · 本机验收通过
+
+[P2.1 到 P2.5 的 28 个场景已通过自动化测试](openspec/changes/produce-inspiration-traits/result.md)。可以用“移动感”找回原话只写“光往后跑”的照片，查看依据、纠正解释、固定照片换一段声音，再把想留下的联想带进新会话。[使用和复跑](docs/p2-traits.md)说明了本地规则、可选处理器和实际测试边界。
+
+2026 年 12 月 18 日确认。收下时先保留基础线索，取用时带着新问题再看。任何两份素材都能先相遇。可独立核实的细节可以复用，创意联想由孩子主动收藏。孩子也能改正、否定或补充系统的解释。
+
+[数据结构与生产流程](openspec/changes/produce-inspiration-traits/design.md) · [入库和个人解释](openspec/changes/produce-inspiration-traits/specs/inspiration-traits/spec.md) · [取用和交叉](openspec/changes/produce-inspiration-traits/specs/contextual-associations/spec.md) · [实施与验收任务](openspec/changes/produce-inspiration-traits/tasks.md)
 
 ## 谁负责什么
 
@@ -13,7 +50,7 @@
 | Codex 与通感创意 Skill | 理解当前任务，读取两侧上下文，按需提取特质、提出跨媒介用法，协调执行并核对结果 | 可拒绝的预览、经选择的改动、核实后的使用记录 |
 | 腾讯设计 Ardot | 原图和副本、图层、移动、撤销、作品保存及导出 | 文件与节点的可核对信息。作品始终留在 Ardot |
 
-首版由 Codex 分别访问本地素材包和 Ardot 官方插件。通感 MCP 是后续的灵感库接入方式。自建绘画画布、独立 Agent 框架、嵌入 Ardot 的第三方侧栏已退出首版范围。
+首版由 Codex 分别访问灵感库和 Ardot 官方插件。[声音操作页](experiments/beat-picker/sound/README.md)已接入[本地库](tonggan/records.py)，可用[两份公开实录](examples/open-sounds/README.md)复跑。通过 Codex App Server 调用 MCP 工具，本机宿主展示操作页。桌面原生消息卡片仍需单独验证。
 
 ## 从这里开始
 
@@ -28,8 +65,8 @@
 python3 .agents/skills/tonggan-create/scripts/rhythm.py examples/star-rhythm/library.json beat-a
 ```
 
-也可下载交互 HTML 用浏览器打开，在“项目架构”试听并切换节奏。页面为本地演示，无远程写入。下一步是在可编辑的 Ardot 测试文件里确认目标节点可读，见[验收清单](docs/inspiration-library-mvp.md)。
+也可下载交互 HTML 用浏览器打开，在“项目架构”试听并切换节奏。页面为本地演示，无远程写入。[首版验证记录](docs/inspiration-library-mvp.md)保留了星星实验的操作步骤、证据与待验证项。
 
 ## 协作与历史
 
-按 [协作说明](AGENTS.md) 和 [OpenSpec 写作手册](docs/writing-workflow.md) 继续。本地规格沿用已有变更目录与能力标识，名称与边界见提案。与 [PR #2](https://github.com/york-zhouuu/cross-media-creation-agent/pull/2) 的归档规格及旧画布代码分开看。此前的网页绘画实验提供历史证据，交付作品以 Ardot 为准。
+按 [协作说明](AGENTS.md) 和 [OpenSpec 写作手册](docs/writing-workflow.md) 继续。总项目变更保留架构和阶段边界，P1.1 至 P1.5 的实施以本页上方的独立提案和任务为准。与 [PR #2](https://github.com/york-zhouuu/cross-media-creation-agent/pull/2) 的归档规格及旧画布代码分开看。此前的网页绘画实验提供历史证据，交付作品以 Ardot 为准。

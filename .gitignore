@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.tonggan/
+
+.mobile/
+records.sqlite3*
+relay.sqlite3*

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f8f4">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
+<title>通感 · 随手收下</title>
+</head>
+<body>
+<main>
+<header><span class="brand"><img src="/icon.svg" width="33" height="33" alt="">通感</span>
+<button id="settings" class="plain" hidden>已配对</button></header>
+<div id="notice" role="status" aria-live="polite"></div>
+<section id="link" hidden>
+  <div class="pairing"><svg viewBox="0 0 320 155" aria-hidden="true">
+    <ellipse cx="155" cy="132" rx="130" ry="10" fill="#cce4d9"/>
+    <path d="M95 96h28l10 32H86z" fill="#7eb7a4"/><path d="M78 129h63" stroke="#164c44" stroke-width="6" stroke-linecap="round"/>
+    <rect x="23" y="20" width="171" height="89" rx="9" fill="#164c44"/>
+    <rect x="30" y="27" width="157" height="72" rx="5" fill="#effaf6"/>
+    <path d="M51 59v13m12-24v32m12-20v8m12-25v39m12-30v23m12-17v10" stroke="#078572" stroke-width="7" stroke-linecap="round"/>
+    <g transform="rotate(10 253 82)"><rect x="213" y="12" width="76" height="126" rx="15" fill="#164c44"/><rect x="218" y="17" width="66" height="115" rx="11" fill="#ffd7a6"/><path d="M242 23h18" stroke="#164c44" stroke-width="4" stroke-linecap="round"/>
+    <rect x="227" y="45" width="48" height="53" rx="5" fill="#fff"/><circle cx="260" cy="58" r="7" fill="#f7934b"/><path d="M230 87l14-24 11 14 9-7 8 17" fill="#087766"/></g>
+    <path d="M218 50Q179 6 140 57" stroke="#e07833" stroke-dasharray="4 7" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M138 41l-4 22 22-3" fill="none" stroke="#e07833" stroke-width="4" stroke-linecap="round"/>
+  </svg></div>
+  <h1 id="pairTitle">先连接自己的电脑</h1>
+  <p id="pairHint">用手机相机扫描电脑上的通感配对码。第一次连接时请保持联网。</p>
+  <button id="pair" class="primary wide" hidden>确认配对</button>
+  <p class="hint">只有点“收下”后才会传给配对的电脑。中转暂时保管加密内容，长期收藏留在电脑。</p>
+</section>
+<section id="home" hidden>
+  <h1>想留下什么？</h1>
+  <div class="tiles">
+    <button data-action="image"><svg viewBox="0 0 120 91"><g transform="rotate(-9 58 52)">
+    <rect x="26" y="12" width="67" height="74" rx="6" fill="#fff8ec"/><path d="M32 18h55v51H32z" fill="#f7a762"/><circle cx="72" cy="30" r="8" fill="#fff5cf"/>
+    <path d="M32 69V55l18-20 20 25 10-11 7 8v12" fill="#137c6b"/><path d="M52 69l17-21 18 21" fill="#094941"/></g>
+    <path d="M95 10v16m-8-8h16" stroke="#df692d" stroke-width="4" stroke-linecap="round"/></svg>
+    拍一张</button>
+    <button data-action="sound"><svg viewBox="0 0 120 91">
+    <g transform="rotate(8 64 48)"><rect x="38" y="9" width="47" height="74" rx="19" fill="#126c5b"/>
+    <rect x="43" y="12" width="37" height="40" rx="14" fill="#23483f"/>
+    <path d="M50 26h23M50 33h23M50 40h23" stroke="#b2e8cf" stroke-width="4" stroke-linecap="round"/><circle cx="62" cy="66" r="9" fill="#ffab64"/></g>
+    <path d="M21 41v10m9-20v30m64-31v30m9-22v14" stroke="#2b8e76" stroke-width="4" stroke-linecap="round"/></svg>
+    录一段</button>
+    <button data-action="text"><svg viewBox="0 0 120 91"><g transform="rotate(-7 56 48)">
+    <rect x="24" y="17" width="64" height="65" rx="6" fill="#efbb42"/><rect x="24" y="12" width="64" height="65" rx="6" fill="#fffef6"/>
+    <path d="M33 34h41M33 46h29M33 58h17" stroke="#57927c" stroke-width="4" stroke-linecap="round"/>
+    <path d="M38 8v12M55 8v12M72 8v12" stroke="#153b38" stroke-width="4" stroke-linecap="round"/></g>
+    <g transform="rotate(36 83 48)"><rect x="76" y="12" width="14" height="55" rx="3" fill="#e47838"/><path d="M76 67h14l-7 16z" fill="#153b38"/></g></svg>
+    记一句</button>
+    <button data-action="links"><svg viewBox="0 0 120 91"><g transform="rotate(-38 60 46)" stroke-width="11" fill="none">
+    <rect x="12" y="29" width="53" height="34" rx="17" stroke="#185e62"/><rect x="55" y="29" width="53" height="34" rx="17" stroke="#729ccc"/>
+    <path d="M60 63h-9" stroke="#185e62"/></g><path d="M27 17l6 11M15 30l10 4M86 68l6 11M97 61l10 4" stroke="#5182bd" stroke-width="4" stroke-linecap="round"/></svg>
+    收链接</button>
+  </div>
+  <button class="files wide" data-action="files"><span>从相册或文件选择</span><span aria-hidden="true">↗</span></button>
+  <div id="options" hidden class="row"></div>
+  <div class="between"><h2>最近收下</h2><button id="refresh" class="plain">刷新进度</button></div>
+  <p class="hint" id="connection"></p>
+  <div id="items"></div>
+  <p class="hint">草稿和待收副本保存在当前浏览器。电脑收到前，请不要清除网站数据。</p>
+</section>
+<section id="compose" hidden>
+  <h1 id="heading"></h1>
+  <fieldset id="form">
+    <div id="editor"></div>
+    <div id="commentary">
+      <label>想到什么就记下来（选填）<textarea id="note" rows="2" maxlength="4000"></textarea></label>
+    </div>
+    <div id="mic">
+      <div class="row"><button id="rec">开始录音</button><span id="timer" class="hint"></span></div>
+      <div id="review" hidden><audio controls id="take"></audio>
+        <div class="row"><button id="append">补录</button><button id="discard">放弃录音</button><button hidden id="accept"></button></div>
+      </div>
+    </div>
+  </fieldset>
+  <footer><button id="back" class="plain">取消</button><button id="draft">存草稿</button><button id="save" class="primary">收下</button></footer>
+  <div class="hint" role="alert" id="feedback"></div>
+</section>
+<dialog id="details"><h2>已配对的手机</h2><p id="device"></p>
+<p>本机只保留最近的状态。电脑接收后，你可以在 Codex 里说“打开我从手机收下的灵感”。</p>
+<div class="row"><button id="unlink">断开本机</button><button id="ok" class="primary">知道了</button></div></dialog>
+</main>
+<script type="module" src="/app.js"></script>
+</body></html>

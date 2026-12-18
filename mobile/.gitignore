@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.sqlite3*
+*.pem
+*.key
+pair*.png
+private/
+
+build/

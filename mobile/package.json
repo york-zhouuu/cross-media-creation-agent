@@ -1,0 +1,24 @@
+{
+  "name": "tonggan-mobile-handoff",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "relay": "node relay.mjs",
+    "package:relay": "npm run build && node package-relay.mjs",
+    "desk": "node desk.mjs",
+    "test": "npm run build && node --test --test-concurrency=1 tests/*.test.mjs"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0"
+  }
+}

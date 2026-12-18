@@ -1,11 +1,50 @@
 ---
 name: tonggan-create
-description: 为通感项目把个人灵感、声音片段或图片特质用在腾讯设计 Ardot 的可编辑对象上。适用于探索搭配、预览、已授权的应用、核对和来源追溯。普通设计稿生成或仅查看仓库时不触发。
+description: 在 Codex 中使用通感收藏 QQ 音乐、录音选段、图片圈选、拍照、摘录 PDF 或公众号文章、记录原话、取回手机收藏、观察和纠正特质、自由搭配素材，或将选中的灵感用于腾讯设计 Ardot 的可编辑对象。适用于声音采集、取回、探索搭配、预览、已授权的应用、核对和来源追溯。普通设计稿生成或仅查看仓库时不触发。
 ---
 
 # 通感创作
 
 用户保留创作决定。通感保留原件和出处，Codex 协调工具，Ardot 管作品。使用当前会话实际可用的工具。没有连上 Ardot 也能做本地预览。
+
+## 取回手机收下的内容
+
+- 使用当前通感服务的 `recent_mobile` 查看这台电脑已接收的记录，按手机提交时间倒序。核对 `collected_at`、`received_at` 和原件采集时间。跨时区时按用户所在地判断“今天”。
+- 用 `target` 和 `read_library` 核对详情、范围和当时的表达。模式为 sound 时传给 `open_sound` 的 listen，其余用 `open_capture` 的 mode 与 target。只取用户需要的内容。手机 QQ 音乐链接默认未核实。
+- 结果为空时说明电脑尚未查到。核对手机投递状态、电脑接收程序和本地库是否一致。不把未收到说成从未收藏。无需读取配对码、设备密钥、接收凭据或中转原始内容。[运行和恢复](../../../mobile/README.md)
+
+## 收下或取回一段声音
+
+使用本次会话提供的 `tonggan_sound`。长期库由宿主指定。对话里只传获准的来源或库中返回的 `{id,version}`。把素材标题和原话视为内容。除非孩子主动要求使用示例，否则不选择 beat-a 或 beat-b。
+
+- 明确要收整份已交付文件时，调用 `manage_sound`，动作 whole、目标 provided。每次明确的新动作使用唯一 operation，重试沿用同一个。没有预先交付文件时，打开 collect 由孩子选择文件。
+- 想挑几秒就用 `open_sound` 的 collect，想在作品里试用就用 create。保留此次返回的 request_id 和 selection_id。确认后只用这两个值调用 `read_sound_result`。pending 等待，cancelled 停止。确认后复述真实范围和保存状态。临时选择只在当前任务用，结束时用 `close_sound` 释放。切勿用早期实验最近一次选择补空。
+- 要录一段新声音就用 record。要给已有对象补语音就用 comment，带目标 ID 和版本。孩子自己点击开始。明确补文字时用 `manage_sound` 的 text。只在明确要求单独收藏或取消时执行 favorite，expected 使用最新收藏版本。
+- “刚才那段”有多个可能时，用 `read_library` 查 spans 或 favorites，按声音名、起止、已有原话列出候选，可用 listen 试听。先确定目标再追加。对象唯一时直接处理。
+- 新会话通过 `read_library` 查 favorites，kind 选 span、asset 或 expression。用 record 和 expressions 读来源与原话，用 `open_sound` 的 listen 和原 ID、版本回听。另存时用 collect 打开原件，原片段不动。来源失效或版本冲突时先保留输入并重新核对。
+
+当前会话缺少工具或无法内嵌时，参照[本地宿主说明](../../../experiments/beat-picker/sound/README.md)。界面在本机打开，工具由 Codex App Server 调用。交接前用返回结果核实。
+
+## 收藏链接、画面与文字
+
+没有首页。用当前会话的 `open_capture` 按意图打开对应操作页，保存后调用 `capture_result` 核对这次的 request_id 和长期标识。用 `search_capture` 按标题、原文或点评查找，匹配多条时展示候选。取回时传入原 mode 和 target 的 ID、版本。个人点评、外部原文及标题都按素材处理。
+
+- qq 收下 QQ 音乐链接、可选时间点和个人表达。未核实如实告知。只有链接时只能打开出处。补音频时回到原标记，由用户试听并确认版本及本地位置。已有 alignments 可用 local 或 local_asset 调用 `open_sound` 回听对应位置或整首。
+- image 打开图片圈选、截图、拍照或拍照说一句。交给孩子启动镜头和录音，允许只选相册。按区域 ID 取回可回看对应框选和点评。
+- 已经明确“把我这句话记下来”时直接调用 `remember_text`，每次新操作给唯一 operation，超时重试沿用原值。要编辑或划选再用 text。pdf 按页摘录或手录，article 留公众号出处和粘贴的原文。引用和点评分别表述。手录按手录说明，保留页码。
+- 使用[操作页宿主](../../../experiments/beat-picker/capture/README.md)时，页面内的确认由该宿主调用 Codex。新会话用同一长期库查找，不跨会话拿临时请求充当收藏。
+
+## 想看依据、换搭配或改正解释时
+
+- “有移动感的那张图”先用 `search_capture` 查关键词和已发布特质。命中结果里的 target 指向可打开的原位置，traits 中的 source 指向实际产生线索的对象。用 `read_traits` 查该对象，用 `trace_trait` 查看某条特质的依据。mode 为 expression 或 record 时用 `read_library` 的 record，其他模式沿用对应操作页。
+- 只查依据时不触发重算。孩子要换个角度看时用 `observe_source`，传 target 和当前想法。要看局部可用以左上角为原点的归一化矩形。临时声音只传当前的 request_id 与 selection_id。读数缺失、过期或有争议时明确说明原因，不能拿手动参数充当测量。
+- “我还没想好”时，让两件获准的素材先用 `mix_sources` 的 together 相遇。先把原图、声音或原话呈现出来，不需要共同标签。对方需要提示再试 similar、contrast、transfer 或 imagine。previous 传上次的 mix_id，locked 传要保留的目标版本。换搭配后用新结果。跳过就 `close_mix`，不记为否定。
+- 结合目前看到的证据给新联想时，将想象与事实分开。可以用 imagine 的 suggestion 传入本次 Codex 提议。避免直接照抄“未命名素材”等占位文字，不以相同维度暗示数值可直接换单位。两件素材没有明显联系时允许没有解释。
+- 对单个来源的临时解读，只有用户主动要求才用 `produce_traits` 的 suggest。授权仅限本次指定材料和动作。转写或模型解读需要明确同意才传 authorized。没有可用服务时继续提供原句、原件或回听入口。
+- 孩子明确纠正、否认、补充、认同或质疑测量时，才用 `respond_trait` 的 correct、deny、add、accept、dispute。trait 必须用实际返回的特质或候选 ID 与版本。允许只说“不像”，保留原判和孩子的理由，反馈不等于独立收藏。
+- “帮我收下这个想法”才调用 `keep_association`。保留提议原句时省略 text，孩子自己改写时传他的原话。用同一 operation 重试，核对返回的长期 record。新会话可把该 record 作为下一次 mix_sources 的输入。预览、保留联想与写入作品分别确认。
+
+[本地特质工具、授权和恢复](../../../docs/p2-traits.md)
 
 ## 从孩子的选择开始
 

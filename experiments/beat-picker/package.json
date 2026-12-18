@@ -1,0 +1,17 @@
+{
+  "name":"tonggan-beat-picker",
+  "private":true,
+  "type":"module",
+  "scripts":{
+    "build":"node build.mjs",
+    "start":"node server.mjs",
+    "preview":"node preview.mjs",
+    "sound":"node sound/preview.mjs",
+    "test":"node --test tests/*.test.mjs",
+    "test:sound":"npm run build && node --test --test-concurrency=1 sound/*.test.mjs",
+    "test:capture":"npm run build && node --test --test-concurrency=1 capture/*.test.mjs",
+    "test:p1":"npm run build && node --test --test-concurrency=1 tests/*.test.mjs sound/*.test.mjs capture/*.test.mjs"
+  },
+  "dependencies":{"@modelcontextprotocol/ext-apps":"1.7.5","@modelcontextprotocol/sdk":"1.32.2","zod":"4.6.7"},
+  "devDependencies":{"esbuild":"0.28.2"}
+}

@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通感 · 收藏</title><style>
+:root{--ink:#153b38;--moss:#057766;--line:#c9dad4;--soft:#eef6f3;--amber:#eb7534}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:800px;margin:auto;padding:clamp(14px,4vw,26px)}
+header,.row,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header{gap:8px;font-weight:650;color:var(--moss);font-size:14px}
+header svg{width:30px}
+h1{font-size:clamp(21px,4vw,26px);line-height:1.25;letter-spacing:-.5px;margin:16px 0 18px}
+h2{font-size:16px;margin:12px 0 6px}
+input,textarea,button,select{font:inherit;color:inherit;max-width:100%}
+input:not([type=checkbox]),textarea,select{width:100%;padding:9px;border-radius:9px;border:1px solid var(--line);background:white}
+textarea{resize:vertical;min-height:76px;display:block}
+label{display:block;color:#325752;font-size:14px;margin:10px 0}
+label input,label textarea,select{margin-top:4px}
+input[type=checkbox]{accent-color:var(--moss)}
+button,.pick,a{cursor:pointer;color:var(--moss);border:0;font-weight:600;border-radius:10px;font-size:14px;overflow-wrap:anywhere}
+button,.pick{padding:10px 13px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;margin:0}
+button.primary{background:var(--moss);color:white}
+button[aria-pressed=true]{background:#a14023;color:white}
+button:disabled{opacity:.46;cursor:default}
+a{display:inline-block;padding:6px 0;text-underline-offset:4px}
+:focus-visible,.pick:focus-within{outline:3px solid var(--amber);outline-offset:2px}
+small,.hint,#status{font-size:13px;color:#4d6c66;overflow-wrap:anywhere}
+#status{min-height:22px;margin-top:10px}
+#status[data-error=true]{color:#a0391b}
+.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(100px,1fr);gap:10px}
+blockquote{margin:10px 0;padding:9px 14px;border-left:3px solid var(--moss);background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
+audio,video,img,canvas{max-width:100%;display:block;margin:10px auto;border-radius:12px}
+audio{width:100%}video{max-height:380px}
+footer{border-top:1px solid var(--line);padding-top:14px;margin-top:14px;justify-content:flex-end}
+#cancel{margin-right:auto;background:none;padding-inline:4px}
+[hidden]{display:none!important}
+#rec:before{content:"";width:10px;height:10px;border-radius:50%;background:#e55b43;margin-right:7px}
+#rec[aria-pressed=true]:before{background:white;border-radius:2px}
+.pick input{position:absolute;width:1px!important;opacity:0;height:1px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+@media(max-width:430px){.pair{display:block}button{padding:9px 10px}.row{gap:6px}}
+
+#photo{position:relative;width:fit-content;max-width:100%;margin:16px auto;touch-action:none;cursor:crosshair;user-select:none}
+#picture{margin:0;max-height:50vh;display:block;pointer-events:none}
+#boxes{position:absolute;inset:0}
+.box{position:absolute;border:2px solid var(--moss);background:#0b826a28;box-shadow:0 0 0 1px white;border-radius:6px;pointer-events:none}
+.box b{position:absolute;top:0;left:0;background:var(--moss);padding:0 5px;color:white;font-size:12px}
+.box.selected{border-color:var(--amber);background:#ff9e4526}
+.box.selected b{background:#a74915}
+select{max-width:100%}
+</style></head><body><main>
+<header><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="11" fill="#087766"/><path d="M8 19v4m5-10v13m5-17v16m5-10v7m5-6v3" stroke="white" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="9" r="4" fill="#ffd17f"/></svg>通感</header>
+<h1 id="heading">正在打开…</h1>
+<section id="history" hidden></section>
+<fieldset id="form" hidden>
+<section id="editor"></section>
+<section id="commentary">
+<label id="noteLabel">想到什么就记下来（选填）<textarea id="note" rows="2" maxlength="4000"></textarea></label>
+<div class="row"><button type="button" id="rec">录一句</button><small id="timer"></small></div>
+<div id="review" hidden><audio id="take" controls></audio><div class="row"><button type="button" id="append">补录</button><button type="button" id="discard">放弃录音</button><button type="button" id="accept" hidden></button></div></div>
+</section></fieldset>
+<footer><button id="cancel">取消</button><button id="save" class="primary" disabled>收下</button></footer>
+<div id="status" role="status" aria-live="polite">正在连接本机灵感库…</div>
+</main><script>__APP__</script></body></html>

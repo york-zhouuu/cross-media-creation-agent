@@ -8,11 +8,11 @@ import sys
 import wave
 
 
-def impulses(path, start, end):
+def impulses(path, start, end, *, isolated_only=False):
     """针对合成打击声样例的读数，不能作为通用节拍检测器。"""
     if not (isinstance(start, int) and isinstance(end, int) and 0 <= start < end):
         raise ValueError("检查选段起止毫秒")
-    with wave.open(str(path), "rb") as wav:
+    with wave.open(path if hasattr(path, "read") else str(path), "rb") as wav:
         hz, channels = wav.getframerate(), wav.getnchannels()
         if wav.getsampwidth() != 2 or wav.getcomptype() != "NONE" or channels not in (1, 2):
             raise ValueError("需要单声道或双声道 16 位 PCM WAV")
@@ -30,6 +30,8 @@ def impulses(path, start, end):
     # 样例采用 10 ms 窗口、相对峰值滞回和 120 ms 去抖。无可靠分隔就退回手动。
     peak = max(points, default=0)
     if peak < 655:
+        return []
+    if isolated_only and sum(v >= .12 * peak for v in points) > len(points) / 2:
         return []
     onsets, armed = [], True
     for i, value in enumerate(points):
