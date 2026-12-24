@@ -5,13 +5,26 @@ export const labels={image:'画面',sound:'声音',text:'文字',article:'公众
 const describe=({mode,payload:p})=>
   (p.title||p.text||p.note||p.marks?.[0]?.excerpt||labels[mode]).trim().slice(0,55);
 
-export async function stash(pair,entry,draft=false,id=random(16)){
+export async function stash(pair,entry,draft=false,id=random(16),replaceId){
   const kind=draft?'draft':'entry';
   const packet=await seal(pair.key,pair.device,id,kind,entry);
   const summary=await seal(pair.key,pair.device,id,'summary',{mode:entry.mode,title:describe(entry)});
   const item={id,device:pair.device,summary,when:Date.now(),state:draft?'draft':'local',
     packet:new Blob([packet]),hash:await digest(packet)};
   if(draft)await put('drafts',id,item);
+  else if(replaceId)await transact(['queue'],store=>{
+    const q=store('queue'),old=q.get(replaceId);
+    old.onsuccess=()=>{
+      const prior=old.result;
+      if(prior?.device!==pair.device||!prior.rejection||prior.state!=='failed'){
+        q.transaction.abort();return;
+      }
+      // Keep the original encrypted submission until the replacement gets a verified receipt.
+      item.original=prior.original||{id:prior.id,packet:prior.packet};
+      q.add(item,id);
+      q.delete(replaceId);
+    };
+  });
   else await transact(['drafts','queue'],store=>{
     store('queue').add(item,id);
     store('drafts').delete(id);
@@ -31,6 +44,21 @@ export async function loadDraft(pair,id){
   if(!row||row.device!==pair.device)throw Error('草稿已提交或无法取回');
   return unseal(pair.key,pair.device,id,'draft',await row.packet.arrayBuffer());
 }
+async function rejection(pair,row){
+  const bytes=Uint8Array.from(atob(row.rejection),c=>c.charCodeAt(0));
+  const proof=await unseal(pair.key,pair.device,row.id,'rejection',bytes);
+  if(proof.hash!==row.hash||proof.problem!=='page'||!Number.isSafeInteger(proof.pages)||proof.pages<1)
+    throw Error('未核实电脑的修改提示');
+  return proof;
+}
+export async function loadCorrection(pair,id){
+  const row=await get('queue',id);
+  if(row?.device!==pair.device||!row.rejection||row.state!=='failed')throw Error('这条记录已经处理');
+  const {pages}=await rejection(pair,row);
+  const entry=await unseal(pair.key,pair.device,id,'entry',await row.packet.arrayBuffer());
+  if(entry.mode!=='pdf')throw Error('请核对原始文件');
+  return {...entry,pages};
+}
 async function update(item){
   await transact(['queue'],store=>{
     const q=store('queue'),r=q.get(item.id);
@@ -43,7 +71,7 @@ async function processQueue(pair,render){
   const api=(...args)=>request(location.origin,pair.writer,...args);
   const queue=(await all('queue')).filter(r=>r.device===pair.device);
   for(const row of queue.sort((a,b)=>a.when-b.when)){
-    if(row.state==='received')continue;
+    if(row.state==='received'||row.rejection)continue;
     if(!navigator.onLine)break;
     const {device,id}=row;
     try{
@@ -59,6 +87,13 @@ async function processQueue(pair,render){
         if(proof.hash!==row.hash||!proof.record?.id)throw Error('未核实电脑回执');
         row.state='received';
         delete row.packet;
+        delete row.original;
+      }else if(state.rejection){
+        const pending={...row,rejection:state.rejection};
+        await rejection(pair,pending);
+        row.state='failed';
+        row.rejection=state.rejection;
+        row.issue='页码超出范围，请修改后重发';
       }else if(state.state==='waiting'){
         row.state='waiting';
       }else{

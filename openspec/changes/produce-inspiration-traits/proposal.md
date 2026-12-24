@@ -20,6 +20,8 @@
 
 ### New Capabilities
 
+- `photo-voice-recall` — [拍照说一句](specs/photo-voice-recall/spec.md)。孩子无需另写文字。按本段录音授权，在电脑本地生成可纠正的转写和带依据的标签，换一个说法找回原照片、区域和原声。
+
 - `inspiration-traits` — [特质记录、入库生产和个人解释](specs/inspiration-traits/spec.md)。按具体版本与位置保存依据，支持重算、去重、反馈和按线索查回。
 - `contextual-associations` — [按需重看、自由交叉与主动收藏](specs/contextual-associations/spec.md)。区分可复用的观察、本次解读与多素材联想，支持新想法再次参与组合。
 

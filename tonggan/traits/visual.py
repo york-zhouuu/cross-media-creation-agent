@@ -13,6 +13,11 @@ def field(data, mime, region):
     """Crop before sampling. Use a local decoder restricted to the given still-image format."""
     tool = shutil.which("ffmpeg")
     if not tool:
+        from .offline import PYTHON
+        bundled = PYTHON.with_name("ffmpeg")
+        if bundled.is_file():
+            tool = str(bundled)
+    if not tool:
         raise LookupError("本机未安装 FFmpeg，暂时不能取色")
     codec = {"image/png": "png", "image/jpeg": "mjpeg", "image/webp": "webp"}[mime]
     x, y, w, h = (region[k] for k in ("x", "y", "w", "h"))

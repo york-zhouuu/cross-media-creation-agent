@@ -1,6 +1,6 @@
 import {get,remove} from './db.mjs';
 import {join,invitation,disconnect} from './pair.mjs';
-import {stash,listItems,loadDraft,sync,labels} from './outbox.mjs';
+import {stash,listItems,loadDraft,loadCorrection,sync,labels} from './outbox.mjs';
 import {editor} from './editor.mjs';
 
 const $=id=>document.getElementById(id);
@@ -40,6 +40,8 @@ async function render(){
     const line=add(el,'div','','row');
     if(row.state==='draft'){
       add(line,'button','继续补充').onclick=guard(async()=>compose(row.mode,await loadDraft(pair,row.id),row.id));
+    }else if(row.rejection){
+      add(line,'button','修正页码').onclick=guard(async()=>compose('pdf',await loadCorrection(pair,row.id),undefined,row.id));
     }else if(row.issue||row.state==='failed'||row.state==='local'){
       add(line,'button','重试').onclick=guard(refresh);
     }
@@ -55,10 +57,10 @@ async function refresh(){
   await render();
   await sync(pair,id=>{uploading=id;guard(render)()});
 }
-async function compose(mode,existing,id){
+async function compose(mode,existing,id,replaceId){
   message('');show('compose');
   destroy=await editor(mode,existing,async(entry,draft)=>{
-    await stash(pair,entry,draft,id);
+    await stash(pair,entry,draft,id,replaceId);
     message(draft?'草稿只留在手机上。':'手机已保存，请留意下方接收进度。');
   },()=>{
     destroy=null;show('home');guard(refresh)();
@@ -68,7 +70,7 @@ for(const button of document.querySelectorAll('[data-action]')){
   button.onclick=guard(async()=>{
     const action=button.dataset.action;
     const choices={links:[['qq','QQ 音乐'],['article','公众号文章']],
-      files:[['image','照片或截图'],['wav','WAV 音频'],['pdf','PDF 文件']]};
+      files:[['image','照片或截图'],['wav','WAV 音频、MP3 或 M4A'],['pdf','PDF 文件']]};
     if(!choices[action])return compose(action);
     const panel=$('options');
     panel.replaceChildren();panel.hidden=false;

@@ -64,9 +64,22 @@ def respond(index, original, operation, action, text=None):
         if original["scope"] == "session":
             event["basis"] = original["evidence"]
         explanation = None
-        if text and action in ("correct", "add", "dispute"):
+        correcting_voice = action == "correct" and original["method"] == "transcription"
+        if text and action in ("correct", "add", "dispute") and not correcting_voice:
             explanation = lib._express(at, text=text, sources=[target])
             event["expression"] = ref(explanation)
+        if correcting_voice:
+            from .providers import publish_transcript
+            # Restoring an earlier wording is an explicit decision too.
+            if index.state(target, text) != "current":
+                restore = dict(event, action="accept", label=text, explanation=None)
+                index.db.execute(
+                    "INSERT INTO trait_feedback(owner,decision,action,body) VALUES(?,?,?,?)",
+                    (lib.owner, decision(target, text), "accept", encode(restore)),
+                )
+            event["transcript"] = publish_transcript(
+                index, target, text, "manual-1", "use", correction_of=ref(original)
+            )
         index.db.execute(
             "INSERT INTO trait_feedback(owner,decision,action,body) VALUES(?,?,?,?)",
             (lib.owner, decision(target, label), action, encode(event)),

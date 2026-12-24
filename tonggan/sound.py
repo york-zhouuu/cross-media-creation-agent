@@ -88,7 +88,8 @@ class SoundSession:
         if intent == "listen":
             check(target is not None, "请指定要回听的原声或片段")
         check(len(self.pending) < 64, "请结束已打开的操作再试")
-        info = dict(request_id=token(), selection_id=token(), intent=intent, state="pending")
+        info = dict(request_id=token(), selection_id=token(), intent=intent, state="pending",
+                    library=self.lib.root.name)
         state = dict(info=info, deadline=monotonic() + TTL, data=None, checks=[])
         if target is not None:
             data, original, focus = self._load(target)

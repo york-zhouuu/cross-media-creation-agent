@@ -3,7 +3,7 @@
 import re
 from collections import Counter
 
-from .index import trait
+from .index import normalize, trait
 
 # A small set of transparent paraphrases; quoted phrases and repetitions are open vocabulary.
 RULES = (
@@ -25,12 +25,43 @@ TOKENS = re.compile(r"[a-zA-Z]+|[\u3400-\u9fff]+")
 QUOTED = re.compile(r"[“「《‘]([^”」》’\n]{1,60})[”」》’]")
 
 
+# Bound negation to the current clause. A contrasting clause can supply its own evidence.
+BOUNDARY = re.compile(r"[，。！？、；,.!?;\n]|但是|可是|却|而是|不过|反而|但")
+NEGATION = re.compile(r"没有|没在|没[有能再]|并非|未曾|从未|别|不(?!仅|光|但)|无[法需]|没$")
+
+
+def negated(text, start):
+    clause = BOUNDARY.split(text[max(0, start - 24):start])[-1]
+    return bool(NEGATION.search(clause))
+
+
+SPOKEN_TIME = re.compile(
+    r"(早上|上午|中午|下午|晚上|凌晨)?([零一二三四五六七八九十两0-9]{1,3})点(半|[0-9]{1,2}分)?"
+)
+
+
+def clock_label(match):
+    # This is a time mentioned in speech, never the photo's timestamp.
+    period, hour, minute = match.groups()
+    if not hour.isascii() or not period or period == "中午":
+        return
+    h, m = int(hour), 30 if minute == "半" else int(minute[:-1]) if minute else 0
+    if not (1 <= h <= 11 and 0 <= m < 60):
+        return
+    if period in ("下午", "晚上"):
+        h += 12
+    return f"{h:02d}:{m:02d}"
+
+
 def concepts(text, author, *, kind, manual=False, transcript=False, page=None):
     items = {}
 
     def add(label, start, end, role, dimensions=()):
         label = label.strip()
-        if not label or len(label) > 80 or len(items) >= 48 and label not in items:
+        if not label or len(label) > 80:
+            return
+        key = normalize(label)
+        if len(items) >= 48 and key not in items:
             return
         # Preserve the exact span, including code-point offsets in the input excerpt.
         evidence = dict(
@@ -46,21 +77,38 @@ def concepts(text, author, *, kind, manual=False, transcript=False, page=None):
         )
         if page is not None:
             evidence["page"] = page
-        prev = items.setdefault(label, trait(label, "text_rules", [evidence], dimensions=dimensions))
+        if key not in items:
+            items[key] = trait(label, "text_rules", [evidence], dimensions=dimensions, method_version="2")
+        prev = items[key]
         if evidence not in prev["evidence"] and len(prev["evidence"]) < 8:
             prev["evidence"].append(evidence)
         prev["dimensions"] = list(dict.fromkeys([*prev["dimensions"], *dimensions]))
 
     for pattern, label, dimension in RULES:
         for m in re.finditer(pattern, text):
-            if not re.search(r"没有|不再|不像|并非|不是|不$", text[max(0, m.start() - 2) : m.start()]):
+            if not negated(text, m.start()):
                 add(label, *m.span(), "paraphrase", [dimension])
     for m in OBJECT.finditer(text):
         add(m.group(), *m.span(), "object")
     for pattern, role in ((IMAGE, "image"), (QUOTED, "quoted")):
         for m in pattern.finditer(text):
-            if "不像" not in text[max(0, m.start() - 1) : m.start() + 1]:
+            if not negated(text, m.start()):
                 add(m[1], *m.span(1), role)
+    # A child can invent a phrase without a dictionary. Retain short spoken clauses,
+    # the thing moving and literal time references, with their exact positions.
+    if transcript:
+        for m in re.finditer(r"[^，。！？、；,.!?;\n]+", text):
+            if 2 <= len(m[0]) <= 32 and not NEGATION.search(m[0]):
+                add(m[0], *m.span(), "spoken_phrase")
+        for m in SPOKEN_TIME.finditer(text):
+            if m[1] and not negated(text, m.start()):
+                add(m[0], *m.span(), "time_mention")
+                clock = clock_label(m)
+                if clock:
+                    add(clock, *m.span(), "spoken_clock")
+        for m in re.finditer(r"[\u3400-\u9fff]{2,16}(?=(?:往|向)[前后上下]|滑过|飘动|掠过)", text):
+            if not NEGATION.search(m[0]):
+                add(m[0], *m.span(), "subject")
     # Repeated words or CJK runs, including unfamiliar words, need no predeclared category.
     tokens = list(TOKENS.finditer(text))
     counts = Counter(m[0].casefold() for m in tokens)

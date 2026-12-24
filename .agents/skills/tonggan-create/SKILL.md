@@ -37,6 +37,7 @@ description: 在 Codex 中使用通感收藏 QQ 音乐、录音选段、图片�
 ## 想看依据、换搭配或改正解释时
 
 - “有移动感的那张图”先用 `search_capture` 查关键词和已发布特质。命中结果里的 target 指向可打开的原位置，traits 中的 source 指向实际产生线索的对象。用 `read_traits` 查该对象，用 `trace_trait` 查看某条特质的依据。mode 为 expression 或 record 时用 `read_library` 的 record，其他模式沿用对应操作页。
+- 拍照说一句时，录音许可和本段离线转写分开。孩子可以只留原声。回看 `open_capture` 的 `notes[].transcription`，标明电脑转写或个人纠正。用口述 ID 查任务，沿标签的 `derived_from` 找到实际转写版本和录音。听错时只在本人明确纠正后对转写的 trait 调用 `respond_trait`，改完再查。没装模型或没听清时可以回听、补写、重试。说话中提到的时间和拍摄时间分开。公众号只收摘录时默认搜摘录，明确查全文才传 `include_full_text=true`。
 - 只查依据时不触发重算。孩子要换个角度看时用 `observe_source`，传 target 和当前想法。要看局部可用以左上角为原点的归一化矩形。临时声音只传当前的 request_id 与 selection_id。读数缺失、过期或有争议时明确说明原因，不能拿手动参数充当测量。
 - “我还没想好”时，让两件获准的素材先用 `mix_sources` 的 together 相遇。先把原图、声音或原话呈现出来，不需要共同标签。对方需要提示再试 similar、contrast、transfer 或 imagine。previous 传上次的 mix_id，locked 传要保留的目标版本。换搭配后用新结果。跳过就 `close_mix`，不记为否定。
 - 结合目前看到的证据给新联想时，将想象与事实分开。可以用 imagine 的 suggestion 传入本次 Codex 提议。避免直接照抄“未命名素材”等占位文字，不以相同维度暗示数值可直接换单位。两件素材没有明显联系时允许没有解释。

@@ -1,6 +1,6 @@
 import {image} from '../../experiments/beat-picker/capture/image.mjs';
 import {words} from '../../experiments/beat-picker/capture/words.mjs';
-import {recorder} from '../../experiments/beat-picker/sound/recorder.mjs';
+import {recorder,localAudio} from '../../experiments/beat-picker/sound/recorder.mjs';
 
 const $=id=>document.getElementById(id);
 function encode(buffer){
@@ -35,17 +35,29 @@ function validQQ(value){
   }catch{return false}
 }
 
-async function attachment({mode,objectURL,safe}){
+async function attachment({mode,objectURL,safe,existing}){
   const pdf=mode==='pdf';
   $('heading').textContent=pdf?'收下 PDF':'选一段声音';
-  $('editor').innerHTML=`<label class="pick">${pdf?'选择 PDF':'选择 16 位 PCM WAV'}<input id="upload" type="file" accept="${pdf?'.pdf,application/pdf':'.wav,audio/wav'}"></label>
+  $('editor').innerHTML=`<label class="pick">${pdf?'选择 PDF':'选择 WAV、MP3 或 M4A'}<input id="upload" type="file" accept="${pdf?'.pdf,application/pdf':'.wav,audio/wav,.mp3,.m4a'}"></label>
     <p id="filename" class="hint"></p>
     <div id="loaded" hidden>
       ${pdf?'<a id="openPDF" target="_blank" rel="noopener">查看文件</a><label>页码（摘录时填写）<input id="page" type="number" min="1" inputmode="numeric"></label><label>手动摘录（选填）<textarea id="manual"></textarea></label>':
       '<audio id="sample" controls></audio><label>开始时间（秒）<input type="text" inputmode="decimal" id="from"></label><label>结束时间（秒）<input type="text" inputmode="decimal" id="to"></label><button id="preview">试听选段</button>'}
     </div>
-    <p class="hint">${pdf?'最多 16 MiB。可先收整份文件，到电脑再划选。':'最多 8 MiB。起止都留空会收下整个文件。'}</p>`;
+    <p class="hint">${pdf?'最多 16 MiB。可先收整份文件，到电脑再划选。':'最多 8 MiB。MP3、M4A 最长 170 秒，收下的是本机转换的 WAV 副本。起止留空会收下整段。'}</p>`;
   let data,title,duration;
+  if(pdf&&existing){
+    ({data,title}=existing.payload);
+    const mark=existing.payload.marks?.[0];
+    $('upload').parentElement.hidden=true;
+    $('openPDF').href=objectURL(blob(data,'application/pdf'));
+    $('filename').textContent=title+(existing.pages?' · 共 '+existing.pages+' 页':'');
+    $('page').value=mark?.page||'';
+    if(existing.pages)$('page').max=existing.pages;
+    $('manual').value=mark?.excerpt||'';
+    $('loaded').hidden=false;
+    $('heading').textContent=existing.pages?'修正页码后重新发送':'继续摘录 PDF';
+  }
   function range(){
     const start=point($('from').value),end=point($('to').value);
     if(start===null&&end===null)return null;
@@ -59,10 +71,13 @@ async function attachment({mode,objectURL,safe}){
     await a.play();
   });
   $('upload').onchange=safe(async()=>{
-    const file=$('upload').files[0];if(!file)return;
+    const selected=$('upload').files[0];if(!selected)return;
     data=null;$('loaded').hidden=true;
+    const file=pdf?selected:await localAudio(selected);
+    if($('upload')?.files[0]!==selected)return;
     check(file.size>0&&file.size<=(pdf?16:8)*1048576,'文件为空或过大，请重选。');
     const buf=await file.arrayBuffer();
+    if($('upload')?.files[0]!==selected)return;
     if(pdf){
       check(new TextDecoder().decode(buf.slice(0,1024)).includes('%PDF-'),'请选择 PDF 文件。');
       $('openPDF').href=objectURL(new Blob([buf],{type:'application/pdf'}));
@@ -95,7 +110,8 @@ async function attachment({mode,objectURL,safe}){
     if(!pdf)return {source:'file',title,data,position:range()};
     const excerpt=$('manual').value.trim(),page=Number($('page').value);
     if(excerpt||page)check(excerpt&&Number.isInteger(page)&&page>0,'请同时填写页码和手录内容，或全部留空。');
-    return {title,data,marks:excerpt?[{page,excerpt,manual:true}]:[]};
+    if(existing?.pages)check(page<=existing.pages&&page>=1&&excerpt,'请填写 1 到 '+existing.pages+' 之间的页码和摘录。');
+    return {...existing?.payload,title,data,marks:excerpt?[{page,excerpt,manual:true}]:[]};
   }};
 }
 
@@ -115,17 +131,23 @@ export async function editor(action,existing,send,exit){
   $('note').value='';
   $('commentary').hidden=false;
   $('mic').hidden=!!existing;
+  $('draft').hidden=!!existing?.pages;
   tell('');
   const mic=recorder({
     message:tell,accept:()=>{},stop:()=>form?.stop?.(),
     onStart:(t,append)=>{if(!append)recordedAt=new Date().toISOString();form?.onStart?.(t,append)},
-    onTake:take=>{voice=take;form?.onTake?.(take)},
+    onTake:take=>{
+      $('voiceChoice').hidden=!take||action==='sound';
+      $('transcribe').checked=false;
+      voice=take;form?.onTake?.(take)},
     onRecording:v=>{active=v;controls();form?.recording?.(v)}
   });
   mic.reset();
   const shared={$,page:{mode},objectURL,tell,safe,encode,mic};
   if(existing){
     const p=existing.payload;
+    $('voiceChoice').hidden=!p.voice;
+    $('transcribe').checked=p.transcribe===true;
     $('heading').textContent='继续补充草稿';
     $('note').value=p.note||'';
     const text=document.createElement('blockquote');
@@ -138,7 +160,7 @@ export async function editor(action,existing,send,exit){
       const audio=document.createElement('audio');audio.controls=true;
       audio.src=objectURL(blob(data,'audio/wav'));$('editor').append(audio);
     }
-    form={payload:()=>({...p})};
+    form=mode==='pdf'?await attachment({mode,objectURL,safe,existing}):{payload:()=>({...p})};
   }else if(mode==='image')form=await image(shared);
   else if(mode==='text'||mode==='article'){
     form=await words(shared);
@@ -168,7 +190,7 @@ export async function editor(action,existing,send,exit){
     $('editor').replaceChildren();$('note').value='';
   }
   async function finish(draft){
-    if(active||busy||closed)return;
+    if(active||busy||closed||draft&&existing?.pages)return;
     busy=true;controls();
     try{
       const payload=await form.payload();
@@ -182,6 +204,8 @@ export async function editor(action,existing,send,exit){
       if(mode==='image'&&payload.url)check(/^https?:\/\/[^\s]+$/i.test(payload.url),'请检查视频或文章链接。');
       if($('note').value.trim())payload.note=$('note').value;else delete payload.note;
       if(action!=='sound'&&voice)payload.voice=encode(voice);
+      if(payload.voice&&$('transcribe').checked)payload.transcribe=true;
+      else delete payload.transcribe;
       if(closed)return;
       await send({schema:1,mode,payload,collectedAt:existing?.collectedAt||new Date().toISOString()},draft);
       destroy();exit();

@@ -52,7 +52,7 @@ footer{border-top:1px solid #dce9e5;margin-top:14px;padding-top:16px;justify-con
 @media(max-width:480px){button,.pick{font-size:13px;padding:10px}#wave{height:105px}#length{margin:0;flex:1 0 100%}#values label{padding:5px}#values input{width:62px}#scale span:nth-child(2n){display:none}}
 </style></head>
 <body><main>
-<header><span class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="11" fill="#087766"/><path d="M8 19v4m5-10v13m5-17v16m5-10v7m5-6v3" stroke="white" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="9" r="4" fill="#ffd17f"/></svg>通感</span><small id="host">正在连接</small></header>
+<header><span class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="11" fill="#087766"/><path d="M8 19v4m5-10v13m5-17v16m5-10v7m5-6v3" stroke="white" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="9" r="4" fill="#ffd17f"/></svg>通感</span><small id="library"></small><small id="host">正在连接</small></header>
 <h1 id="heading">听听这段声音</h1>
 <section id="sound" hidden>
 <div class="between"><span id="title"></span><small id="duration"></small></div>
@@ -68,7 +68,7 @@ footer{border-top:1px solid #dce9e5;margin-top:14px;padding-top:16px;justify-con
 <div class="between"><div class="row"><button id="play">试听选段</button><button id="loop" aria-pressed="false">循环</button></div><button id="full">选整段</button></div>
 </section>
 <section id="recording" hidden>
-<div class="row"><label class="pick" id="pick">选择 WAV 文件<input id="file" type="file" accept=".wav,audio/wav"></label>
+<div class="row"><label class="pick" id="pick">选择 WAV、MP3 或 M4A<input id="file" type="file" accept=".wav,audio/wav,.mp3,.m4a"></label>
 <button id="rec" aria-pressed="false">开始录音</button><small id="timer"></small></div>
 <div id="review" hidden><audio controls id="take"></audio><div class="row"><button id="discard">放弃录音</button><button class="primary" id="accept">收下录音</button></div></div>
 <div class="row" id="commentary" hidden><input type="text" id="note" placeholder="也可以写一句" maxlength="4000" aria-label="给这段声音补一句"><button id="send">记下来</button></div>

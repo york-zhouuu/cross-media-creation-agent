@@ -47,7 +47,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}
 .box.selected b{background:#a74915}
 select{max-width:100%}
 </style></head><body><main>
-<header><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="11" fill="#087766"/><path d="M8 19v4m5-10v13m5-17v16m5-10v7m5-6v3" stroke="white" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="9" r="4" fill="#ffd17f"/></svg>通感</header>
+<header><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="11" fill="#087766"/><path d="M8 19v4m5-10v13m5-17v16m5-10v7m5-6v3" stroke="white" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="9" r="4" fill="#ffd17f"/></svg>通感 <small id="library"></small></header>
 <h1 id="heading">正在打开…</h1>
 <section id="history" hidden></section>
 <fieldset id="form" hidden>
@@ -55,6 +55,7 @@ select{max-width:100%}
 <section id="commentary">
 <label id="noteLabel">想到什么就记下来（选填）<textarea id="note" rows="2" maxlength="4000"></textarea></label>
 <div class="row"><button type="button" id="rec">录一句</button><small id="timer"></small></div>
+<label id="voiceChoice" hidden><input type="checkbox" id="transcribe"> 允许电脑离线转写这段话，用来找回灵感</label>
 <div id="review" hidden><audio id="take" controls></audio><div class="row"><button type="button" id="append">补录</button><button type="button" id="discard">放弃录音</button><button type="button" id="accept" hidden></button></div></div>
 </section></fieldset>
 <footer><button id="cancel">取消</button><button id="save" class="primary" disabled>收下</button></footer>

@@ -178,7 +178,7 @@ class TraitAcceptance(Examples):
         self.assertEqual(s.produce(v, "transcribe")["state"], "denied")
         self.assertEqual(s.produce(q, "interpret")["state"], "denied")
         self.assertFalse(seen)
-        with patch.dict("os.environ", {"TONGGAN_LOCAL_TRAIT_PROVIDER": ""}):
+        with patch.dict("os.environ", {"TONGGAN_LOCAL_TRAIT_PROVIDER": ""}), patch("tonggan.traits.offline.PYTHON", self.root / "missing"):
             missing = TraitSession(self.lib)
             self.assertEqual(missing.produce(v, "transcribe", True)["state"], "unavailable")
             self.assertEqual(missing.produce(q, "interpret", True)["state"], "unavailable")
@@ -500,6 +500,165 @@ class TraitAcceptance(Examples):
         self.assertEqual(manual["spacing"]["basis"], "manual")
         self.assertFalse(self.lib.favorites())
         self.assertFalse(self.lib._current("work"))
+
+
+class PhotoVoiceTests(Examples):
+    def photo(self, consent=True, key="photo"):
+        payload = dict(source="camera", captured_at="2026-12-01T08:01:01.200Z",
+                       regions=[BOX], mime="image/png", data=b64(fixture_png()), voice=b64(A),
+                       shutter_ms=541, transcribe=consent)
+        return self.lib.save(key, "bundle", mode="image", payload=payload)
+
+    def test_only_this_recording_is_authorized(self):
+        photo = self.photo(False)
+        (voice,) = photo["notes"]
+        with patch("tonggan.traits.offline.transcribe") as asr:
+            self.idx.drain()
+            self.idx.enqueue()
+            self.idx.drain()
+            asr.assert_not_called()
+        self.assertEqual(self.idx.status(voice)["state"], "unavailable")
+        self.assertFalse(self.idx.visible(voice))
+        view = self.capture.open("image", ref(photo))
+        self.assertIn("未授权", view["notes"][0]["transcription"]["detail"])
+        with self.assertRaises(ValueError):
+            self.capture.action(view["request_id"], "retry_transcript", {"target":voice})
+        with self.assertRaises(ValueError):
+            self.photo("true", "bad")
+        self.assertEqual(self.lib.content(**voice), A)
+
+    def test_voice_anchors_features_correction_and_backfill(self):
+        photo = self.photo()
+        voice = photo["notes"][0]
+        result = dict(text="车一开，窗上的光往后跑", version="fixed-test")
+        with patch("tonggan.traits.offline.transcribe", return_value=result) as asr:
+            self.idx.drain()
+            asr.assert_called_once_with(A)
+        self.assertEqual(self.lib.get(**voice)["shutter_ms"], 541)
+        self.assertNotIn("text", self.lib.get(**voice))
+        for word in ["往后跑","窗上的光","向后","奔跑","移动感","有移动感的画面",
+                     "有移动感的照片","找那张有移动感的照片","找一张有移动感的图","看似静止但有移动感","速度感"]:
+            self.assertEqual([m["target"] for m in self.search(word)], [ref(photo)], word)
+        tag = self.item(voice, "移动感")
+        self.assertEqual(tag["dimensions"], ["变化"])
+        (evidence,) = tag["evidence"]
+        self.assertEqual(evidence["quote"], "往后跑")
+        self.assertEqual(result["text"][evidence["start"]:evidence["end"]], "往后跑")
+        self.assertTrue(evidence["transcript"])
+        (root,) = self.s.explain(ref(tag))["parents"]
+        self.assertEqual(root["producer"], "model")
+        self.assertEqual(root["evidence"][0]["source"], voice)
+        self.assertEqual(root["sources"][0]["shutter_ms"], 541)
+        self.assertEqual(root["sources"][1]["region"], BOX)
+        self.assertEqual(ref(root["sources"][2]), photo["asset"])
+        self.assertEqual(self.search("移动感")[0]["traits"][0]["derived_from"], [ref(root)])
+        revised = "灯真的没有在移动，像玻璃打了个哈欠"
+        event = self.s.feedback("correct", ref(root), "correct", revised)
+        self.assertEqual(event, self.s.feedback("correct", ref(root), "correct", revised))
+        self.assertEqual(self.s.explain(ref(tag))["state"], "history")
+        self.assertFalse(self.search("移动感"))
+        self.assertFalse(self.search("往后跑"))
+        self.assertEqual(self.search("玻璃打了个哈欠")[0]["target"], ref(photo))
+        with patch("tonggan.traits.offline.transcribe") as asr:
+            self.idx.ensure(voice, force=True)
+            asr.assert_not_called()
+        info = self.capture.open("image", ref(photo))["notes"][0]["transcription"]
+        self.assertEqual((info["producer"], info["text"]), ("child", revised))
+        self.assertEqual(self.lib.content(**voice), A)
+        self.assertEqual(len(self.lib._current("expression")), 1)
+        self.say("other", "光往后跑")
+        self.idx.drain()
+        self.assertFalse(self.search("有移动感的照片"))
+
+    def test_restore_previous_words_and_protect_personal_correction(self):
+        photo = self.photo()
+        voice = photo["notes"][0]
+        original = "窗上的光往后跑"
+        with patch("tonggan.traits.offline.transcribe", return_value=dict(text=original,version="fixture")):
+            self.idx.drain()
+        root = self.idx.transcript(voice)
+        changed = self.s.feedback("adjust", ref(root), "correct", "灯没有在移动")
+        self.assertFalse(self.search("有移动感的照片"))
+        self.s.feedback("restore", changed["transcript"], "correct", original)
+        self.assertEqual(self.search("有移动感的照片")[0]["target"], ref(photo))
+        with patch("tonggan.traits.offline.transcribe") as asr:
+            self.assertEqual(self.s.produce(voice, "transcribe", True)["state"], "denied")
+            asr.assert_not_called()
+
+    def test_missing_model_retry_and_stale_publication(self):
+        photo = self.photo()
+        voice = photo["notes"][0]
+        with patch("tonggan.traits.offline.PYTHON", self.root / "missing"):
+            self.idx.drain()
+        page = self.capture.open("image", ref(photo))
+        self.assertIn("安装", page["notes"][0]["transcription"]["detail"])
+        self.assertEqual(self.lib.content(**voice), A)
+        self.capture.action(page["request_id"], "retry_transcript", dict(target=voice))
+        lost = self.idx.claim(voice)
+        self.idx.enqueue(voice, force=True)
+        text = dict(text="窗上的光往后跑", version="fixed-test")
+        self.assertEqual(self.idx.finish(lost, [], transcript=text), "stale")
+        with patch("tonggan.traits.offline.transcribe", return_value=text):
+            self.idx.drain()
+        self.assertEqual(self.search("移动感")[0]["target"], ref(photo))
+        self.idx.enqueue(voice, force=True)
+        active = self.idx.claim(voice)
+        self.lib.save("replace", "correct", target=voice, voice=B)
+        self.assertEqual(self.idx.finish(active, [], transcript=text), "stale")
+        with patch("tonggan.traits.offline.transcribe") as asr:
+            self.idx.drain()
+            asr.assert_not_called()
+        self.assertFalse(self.search("移动感"))
+
+    def test_denied_transcript_does_not_return_after_backfill(self):
+        photo = self.photo()
+        voice = photo["notes"][0]
+        with patch("tonggan.traits.offline.transcribe",
+                   return_value=dict(text="车一开，窗上的光往后跑",version="fixed-test")):
+            self.idx.drain()
+        self.s.feedback("deny", ref(self.idx.transcript(voice)), "deny")
+        self.idx.ensure(voice, force=True)
+        self.assertFalse(self.search("移动感"))
+        self.assertFalse(self.search("车一开"))
+        self.assertNotIn("text", self.capture.transcription(voice))
+
+    def test_merge_normalized_evidence_and_preserve_other_tags(self):
+        for i, (text, label, expected) in enumerate([
+            ("Blue BLUE，光往后跑", "Blue", {"Blue", "BLUE"}),
+            ("“光 点”和“光点”", "光点", {"光 点", "光点"}),
+            ("“ＢＬＵＥ”和“blue”", "ＢＬＵＥ", {"ＢＬＵＥ", "blue"}),
+        ]):
+            target = self.say(str(i), text)
+            self.idx.drain()
+            item = self.item(target, label)
+            self.assertEqual({x["quote"] for x in item["evidence"]}, expected)
+            for word in expected:
+                self.assertIn(ref(item), [ref(t) for t in self.idx.visible(target, query=word)])
+            self.idx.ensure(target, force=True)
+            self.assertEqual(ref(self.item(target, label)), ref(item))
+        self.assertEqual(len(self.search("移动感")), 1)
+
+    def test_negations_stop_at_clause_boundaries(self):
+        for text in ["灯真的没有在移动","不像在往后跑","不是在往后跑","没有在奔跑"]:
+            note = self.say(text, text)
+            self.idx.drain()
+            labels = {x["label"] for x in self.idx.visible(note)}
+            self.assertFalse(labels & {"向后","奔跑","移动感"})
+        note = self.say("contrast","灯没有在移动，但是窗上的光往后跑")
+        self.idx.drain()
+        self.assertEqual(self.item(note, "移动感")["evidence"][0]["quote"], "往后跑")
+
+    def test_phone_and_handwritten_time_formats(self):
+        for i, stamp in enumerate(("2026-11-30T14:00:02.010Z","2026-11-30T22:00:02+08:00","2026-11-30T22:00")):
+            for mode in ("image","sound"):
+                p = (dict(source="camera",data=b64(fixture_png()),mime="image/png") if mode=="image"
+                     else dict(source="recording",data=b64(A)))
+                p["captured_at"] = stamp
+                entry = dict(schema=1,mode=mode,collectedAt="2026-11-30T14:01:00Z",payload=p)
+                key = ("%032x" % (i * 2 + int(mode == "image")))
+                target = receive(self.lib, "a"*32, key, entry)
+                self.assertEqual(self.lib.get(**target)["captured_at"], stamp)
+                self.assertEqual(target, receive(self.lib, "a"*32, key, entry))
 
 
 class OperationalTests(Examples):

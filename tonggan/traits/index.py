@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import unicodedata
 
 from ..records import Conflict, encode, now, ref, required
@@ -22,18 +23,21 @@ CREATE TABLE IF NOT EXISTS trait_jobs (
 );
 CREATE INDEX IF NOT EXISTS trait_pending ON trait_jobs(owner,state,lease);
 """
-PIPELINE = "local-1"
+PIPELINE = "local-2"
 DIMENSIONS = ("疏密", "重复", "强弱", "方向", "变化", "留白")
-POSITION = ("at_ms", "start_ms", "end_ms", "region", "excerpt", "page", "start", "end", "manual")
+POSITION = ("shutter_ms", "at_ms", "start_ms", "end_ms", "region", "excerpt", "page", "start", "end", "manual")
 
 
 def signature(*values):
     return hashlib.sha256(encode(values).encode()).hexdigest()
 
 
+def normalize(label):
+    return "".join(unicodedata.normalize("NFKC", required(label)).casefold().split())
+
+
 def decision(target, label):
-    normalized = "".join(unicodedata.normalize("NFKC", required(label)).casefold().split())
-    return signature(ref(target), normalized)
+    return signature(ref(target), normalize(label))
 
 
 def source(row, role):
@@ -102,6 +106,13 @@ class TraitIndex:
 
     def _one(self, sql, *args):
         return self.db.execute(sql, (self.owner, *args)).fetchone()
+
+    def transcript(self, target):
+        row = self._one(
+            "SELECT id,version FROM trait_history WHERE owner=? AND subject=? "
+            "AND sv=? AND family='transcript' AND active=1", target["id"], target["version"],
+        )
+        return self.read(ref(row)) if row else None
 
     def feedback_for(self, target, label):
         row = self._one(
@@ -251,10 +262,11 @@ class TraitIndex:
             sql += " AND subject=? AND sv=?"
             args.extend((target["id"], target["version"]))
         hits = []
+        needle = normalize(query) if query else None
         for row in self.db.execute(sql, args):
             if query:
                 doc = json.loads(row["body"])
-                if query.casefold() not in " ".join([doc["label"], *doc["dimensions"]]).casefold():
+                if not any(needle in normalize(s) for s in (doc["label"], *doc["dimensions"])):
                     continue
             try:
                 item = self.read(ref(row))
@@ -265,10 +277,24 @@ class TraitIndex:
         return sorted(hits, key=lambda t: t["producer"] != "child")
 
 
-def matching_targets(lib, query):
+def matching_targets(lib, query, include_full_text=False):
     """Return a pinned, openable target. Maintain literal P1 matches while analysis is pending."""
-    term = required(query).strip().casefold()
+    raw = required(query).strip().casefold()
+    # Limit expansion to the photo prompts we can interpret reliably. Preserve literal search.
+    phrase = raw.rstrip("。？！?!")
+    photo = re.fullmatch(
+        r"(?:帮我找(?:找|出)?|找(?:找|出)?|我想找)?(?:(?:那|一)[些张])?(?:有|带有)?"
+        r"(.+?)的(?:那张)?(?:画面|照片|图片|图)", phrase,
+    )
+    term = (photo[1].strip() or raw) if photo else phrase or raw
+    if term in ("看似静止但有移动感", "有移动感"):
+        term = "移动感"
+    terms = [term, "移动感"] if term == "速度感" else [term]
     hits = {}
+
+    def excerpt_only(row):
+        return (not include_full_text and row.get("medium") == "article"
+                and not lib.favorite_state(row["id"])["active"])
 
     def include(row, preview, observation=None):
         links = [ref(s) for s in row.get("sources", []) if s["kind"] in ("asset", "span")]
@@ -288,6 +314,8 @@ def matching_targets(lib, query):
                 mode = "expression"
             elif not mode:
                 mode = "sound" if asset.get("mime") == "audio/wav" else "record"
+            if photo and mode != "image":
+                continue
             key = (target["id"], target["version"])
             hit = hits.setdefault(
                 key,
@@ -301,8 +329,10 @@ def matching_targets(lib, query):
                     label=observation["label"],
                     producer=observation["producer"],
                     method=observation["method"],
+                    dimensions=observation["dimensions"],
                     source=ref(row),
                     evidence=observation["evidence"],
+                    derived_from=observation["derived_from"],
                 )
                 reasons = hit.setdefault("traits", [])
                 if item not in reasons:
@@ -312,10 +342,13 @@ def matching_targets(lib, query):
         for row in lib._current(kind):
             if row.get("withdrawn"):
                 continue
+            fields = ("title", "location", "url") if excerpt_only(row) else (
+                "excerpt", "text", "title", "location", "url"
+            )
             match = next(
                 (
                     row[k]
-                    for k in ("excerpt", "text", "title", "location", "url")
+                    for k in fields
                     if isinstance(row.get(k), str) and term in row[k].casefold()
                 ),
                 None,
@@ -323,10 +356,12 @@ def matching_targets(lib, query):
             if match:
                 offset = max(0, match.casefold().index(term) - 30)
                 include(row, match[offset : offset + 120])
-    for item in TraitIndex(lib).visible(query=term):
+    index = TraitIndex(lib)
+    for item in (item for word in terms for item in index.visible(query=word)):
         try:
             row = lib._resolve(ref(item["subjects"][0]), editing=True)
         except (Conflict, LookupError):
             continue
-        include(row, item["label"][:120], item)
+        if not excerpt_only(row):
+            include(row, item["label"][:120], item)
     return dict(matches=list(hits.values()))

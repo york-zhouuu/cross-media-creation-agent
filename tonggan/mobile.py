@@ -1,11 +1,12 @@
 """Import one confirmed, decrypted phone submission into the selected local library."""
-from datetime import datetime, timezone
+from datetime import timezone
 import json
 import re
 import sys
 
 from .capture import require, MODES
-from .records import Library, encode, ref
+from .excerpts import InvalidPage
+from .records import Library, encode, ref, parse_timestamp
 
 
 def receive(lib, device, submission, entry):
@@ -13,13 +14,13 @@ def receive(lib, device, submission, entry):
     require(entry["schema"] == 1 and entry["mode"] in MODES | {"sound"}, "未知采集类型")
     mode, payload = entry["mode"], entry["payload"]
     require(isinstance(payload, dict), "无效采集内容")
-    stamp = datetime.fromisoformat(entry["collectedAt"].replace("Z", "+00:00"))
+    stamp = parse_timestamp(entry["collectedAt"])
     require(stamp.tzinfo is not None, "采集时间缺少时区")
     collected = stamp.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     for field in ("title", "note", "text", "location", "url", "captured_at"):
         require(payload.get(field) is None or isinstance(payload[field], str), "素材字段格式有误")
     if payload.get("captured_at"):
-        datetime.fromisoformat(payload["captured_at"])
+        parse_timestamp(payload["captured_at"])
     # A forwarded URL has not been verified by the desktop. Never fetch an address on import.
     verification = None
     if mode == "qq":
@@ -43,4 +44,8 @@ def receive(lib, device, submission, entry):
 
 if __name__ == "__main__":
     with Library(sys.argv[1]) as library:
-        print(encode(receive(library, **json.load(sys.stdin))))
+        try:
+            print(encode(receive(library, **json.load(sys.stdin))))
+        except InvalidPage as error:
+            print(encode({"pages": error.count}))
+            sys.exit(42)

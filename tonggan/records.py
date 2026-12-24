@@ -10,6 +10,12 @@ from uuid import uuid4
 from . import media
 
 
+def parse_timestamp(value):
+    """Validate phone UTC and hand-entered times without modifying the original record."""
+    stamp = required(value)
+    return datetime.fromisoformat(stamp[:-1] + "+00:00" if stamp.endswith("Z") else stamp)
+
+
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
@@ -192,7 +198,7 @@ class Library:
         if source == "recording" and mime != "audio/wav":
             raise ValueError("录音原件需要可读的声音文件")
         if captured_at:
-            datetime.fromisoformat(captured_at)
+            parse_timestamp(captured_at)
         if source == "link":
             parsed = urlsplit(required(url))
             if data is not None or parsed.scheme not in ("http", "https") or not parsed.hostname:
@@ -224,7 +230,7 @@ class Library:
         if not changes or changes.keys() - {"title", "captured_at", "location"}:
             raise ValueError("只能补充标题、采集时间或地点")
         if changes.get("captured_at"):
-            datetime.fromisoformat(changes["captured_at"])
+            parse_timestamp(changes["captured_at"])
         return self._put("asset", {**body(original), **changes}, at, original)
 
     def _move(self, at, *, target, **position):

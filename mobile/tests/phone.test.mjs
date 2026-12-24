@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {mkdtempSync,rmSync,readFileSync,unlinkSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,existsSync,rmSync,readFileSync,unlinkSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
@@ -18,7 +18,7 @@ const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'pl
 const sample=name=>fileURLToPath(new URL('../../examples/'+name,import.meta.url));
 const desk=fileURLToPath(new URL('../desk.mjs',import.meta.url));
 
-async function ready(t){
+async function ready(t,microphone=sample('open-sounds/rain.wav')){
   const root=mkdtempSync(join(tmpdir(),'tg-phone-')),library=join(root,'library');
   const config=initialize(library,'http://localhost');
   const relay=await startRelay({directory:join(root,'relay'),readerHash:await digest(config.reader)});
@@ -29,7 +29,7 @@ async function ready(t){
   const url=jsQR(png.data,png.width,png.height).data;
   const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_PATH||undefined,
     args:['--mute-audio','--disable-background-networking','--use-fake-device-for-media-stream',
-      '--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+sample('open-sounds/rain.wav')]});
+      '--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+microphone]});
   const errors=[];
   t.after(async()=>{
     await browser.close();relay.close();rmSync(root,{recursive:true,force:true});
@@ -158,4 +158,123 @@ test('图片、PDF、公众号和 QQ 音乐保留定位及未核实状态',async
     assert.equal((await get(2)).record.verification.status,'unknown');
     assert.ok((await get(3)).record.region.w>0);
   }finally{codex.close()}
+});
+
+const mandarin=fileURLToPath(new URL('../../.tonggan/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17/test_wavs/zh.wav',import.meta.url));
+test('只拍照和说话，离线保存后按真实转写的时间线索跨会话找回局部与原声',
+  {skip:!existsSync(mandarin)&&'先运行 python3.11 scripts/setup-voice.py 安装模型样例'},async t=>{
+  const {p,el,hit,action,count,context,receive,poll,library}=await ready(t,mandarin);
+  await context.setOffline(true);
+  await action('image');await hit('talk');await p.getByText('停止录音').waitFor();
+  await p.waitForTimeout(2300);await hit('shutter');await el('photo').waitFor();
+  await p.waitForTimeout(3300);await hit('rec');await el('review').waitFor();
+  assert.equal(await el('transcribe').isChecked(),false);
+  await el('transcribe').check();
+  await el('photo').scrollIntoViewIfNeeded();
+  const box=await el('photo').boundingBox();
+  await p.mouse.move(box.x+12,box.y+12);await p.mouse.down();
+  await p.mouse.move(box.x+82,box.y+82);await p.mouse.up();
+  await hit('draft');await count('draft',1);await p.reload();
+  await p.getByText('继续补充').click();
+  await el('voiceChoice').waitFor();
+  assert.equal(await el('transcribe').isChecked(),true);
+  assert.equal(await el('note').inputValue(),'');
+  await hit('save');await count('local',1);await p.reload();await count('local',1);
+  await context.setOffline(false);await hit('refresh');await count('waiting',1);
+  await receive();await poll(1);
+  const first=await connectSound(library);
+  const query='17:00的照片';
+  let target,voice,recording;
+  try{
+    const {records}=await first.run('recent_mobile',{});
+    assert.equal(records.length,1);
+    ({target}=records[0]);
+    const view=await first.run('open_capture',{target,mode:'image'});
+    assert.ok(view.record.region.w>0);
+    assert.equal(view.notes.length,1);
+    const note=view.notes[0];
+    assert.ok(!note.text&&note.shutter_ms>0&&note.shutter_ms<note.duration_ms);
+    voice={id:note.id,version:note.version};
+    t.diagnostic(JSON.stringify({duration:note.duration_ms,shutter:note.shutter_ms,asr:note.transcription}));
+    assert.equal(note.transcription.producer,'model');
+    assert.ok(note.transcription.labels.includes('下午5点'));
+    recording=await first.run('capture_action',{request_id:view.request_id,action:'file',payload:{target:voice}});
+    assert.equal(recording.mime,'audio/wav');
+    assert.equal(Buffer.from(recording.data,'base64').subarray(0,4).toString(),'RIFF');
+  }finally{first.close()}
+  const client=await connectSound(library);
+  try{
+    const {matches}=await client.run('search_capture',{query});
+    assert.deepEqual(matches.map(m=>m.target),[target]);
+    const tag=matches[0].traits.find(t=>t.label==='17:00');
+    const trace=await client.run('trace_trait',{trait:{id:tag.id,version:tag.version}});
+    assert.equal(trace.parents[0].producer,'model');
+    assert.deepEqual(trace.parents[0].evidence[0].source,voice);
+    assert.equal(trace.evidence[0].role,'spoken_clock');
+    assert.equal(trace.evidence[0].quote,'下午5点');
+    const view=await client.run('open_capture',{target,mode:'image'});
+    const file=ref=>client.run('capture_action',{request_id:view.request_id,action:'file',payload:{target:ref}});
+    assert.deepEqual(await file(voice),recording);
+    assert.equal((await file(view.record.asset)).mime,'image/jpeg');
+    const trait=view.notes[0].transcription.trait;
+    await client.run('respond_trait',{operation:'adjust',trait,action:'correct',text:'窗上的光往后跑'});
+    assert.equal((await client.run('search_capture',{query})).matches.length,0);
+    assert.deepEqual((await client.run('search_capture',{query:'有移动感的画面'})).matches[0].target,target);
+  }finally{client.close()}
+});
+
+test('PDF 页码越界，保留摘录和点评，离线修正后只收一次',async t=>{
+  const {p,el,hit,action,count,poll,config,context,inbox,receive,library}=await ready(t);
+  await action('files');await p.getByText('PDF 文件').click();
+  await el('upload').setInputFiles(fileURLToPath(new URL('../../docs/inspiration-library-architecture.pdf',import.meta.url)));
+  await el('page').fill('999');await el('manual').fill('这是手录的例子');
+  await el('note').fill('这段像风吹过窗户');await hit('save');await count('waiting',1);
+  const [old]=await inbox();
+  assert.deepEqual(await syncOnce(config),[{state:'failed',reason:'invalid'}]);
+  await hit('refresh');await count('failed',1);
+  assert.deepEqual(await inbox(),[]);
+  await context.setOffline(true);await p.reload();
+  await p.getByText('修正页码',{exact:true}).click();await el('page').waitFor();
+  assert.equal(await el('manual').inputValue(),'这是手录的例子');
+  assert.equal(await el('note').inputValue(),'这段像风吹过窗户');
+  await hit('save');await p.getByText(/之间的页码/).waitFor();
+  await hit('back');await count('failed',1);
+  await p.getByText('修正页码',{exact:true}).click();
+  await el('page').fill('3');await hit('save');await count('local',1);
+  await context.setOffline(false);await hit('refresh');await count('waiting',1);
+  assert.notEqual((await inbox())[0].id,old.id);
+  await receive();await poll(1);
+  assert.deepEqual(await syncOnce(config),[]);
+  const client=await connectSound(library);
+  try{
+    const {records}=await client.run('recent_mobile',{});
+    assert.equal(records.length,1);
+    const view=await client.run('open_capture',{mode:'pdf',target:records[0].target});
+    assert.equal(view.record.page,3);
+    assert.equal(view.record.excerpt,'这是手录的例子');
+    assert.equal(view.notes[0].text,'这段像风吹过窗户');
+  }finally{client.close()}
+});
+
+test('手机用本地 MP3 和 M4A 选段，电脑按同一 WAV 副本定位',async t=>{
+  const {p,el,hit,action,count,poll,receive,root,library}=await ready(t);
+  const tool=fileURLToPath(new URL('../../.tonggan/asr/bin/ffmpeg',import.meta.url));
+  for(const [index,format] of ['mp3','m4a'].entries()){
+    const path=join(root,'rain.'+format);
+    await promisify(execFile)(existsSync(tool)?tool:'ffmpeg',['-v','error','-i',sample('open-sounds/rain.wav'),'-t','4',path]);
+    await action('files');await p.getByText('WAV 音频',{exact:false}).click();
+    await el('upload').setInputFiles(path);await el('sample').waitFor();
+    await el('from').fill('0.45');await el('to').fill('2.25');
+    await hit('preview');await hit('save');await count('waiting',index+1);
+  }
+  await receive();await poll(2);
+  const client=await connectSound(library);
+  try{
+    const {records}=await client.run('recent_mobile',{});
+    for(const row of records){
+      assert.match(row.title,/WAV 副本/);
+      const item=await client.run('open_sound',{intent:'listen',target:row.target});
+      assert.deepEqual([item.start_ms,item.end_ms],[450,2250]);
+    }
+  }finally{client.close()}
 });

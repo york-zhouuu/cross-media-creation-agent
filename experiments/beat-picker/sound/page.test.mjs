@@ -178,3 +178,26 @@ test('同一宿主的两个页面各自跨会话回听，核对 Web Audio 实际
     await frame.locator('#play').click();
   }
 });
+
+for(const format of ['mp3','m4a']){
+  test('导入 '+format+' 的本地 WAV 副本，按试听位置在新会话取回',async t=>{
+    const {execFileSync}=await import('node:child_process');
+    const {fileURLToPath}=await import('node:url');
+    const {existsSync,unlinkSync}=await import('node:fs');
+    const tool=fileURLToPath(new URL('../../../.tonggan/asr/bin/ffmpeg',import.meta.url));
+    const source=fileURLToPath(new URL('../../../examples/open-sounds/rain.wav',import.meta.url));
+    const {root,visit,page,el,shown,hit,values,selected,f}=await fixture(t);
+    const path=root+'/rain.'+format;
+    execFileSync(existsSync(tool)?tool:'ffmpeg',['-v','error','-i',source,'-t','4',path]);
+    await visit();await el('file').setInputFiles(path);await shown('primary');
+    assert.match(await el('title').innerText(),/WAV 副本/);
+    await values(0.45,2.25);
+    await hit('play');await f.getByText('停止试听').waitFor();
+    await hit('primary');await shown('again');
+    unlinkSync(path);
+    await page.locator('#reopen').click();
+    await page.getByText('新 Codex 会话已从收藏取回这段声音。').waitFor();
+    await shown('play');
+    assert.deepEqual(await selected(),[0.45,2.25]);
+  });
+}

@@ -40,7 +40,10 @@ function controls(){
   $('cancel').disabled=saving||finished;
 }
 const mic=recorder({message:tell,stop:()=>editor?.stop?.(),accept:()=>{},
-  onTake:take=>{voice=take;editor?.onTake?.(take)},
+  onTake:take=>{
+      $('voiceChoice').hidden=!take;
+      $('transcribe').checked=false;
+      voice=take;editor?.onTake?.(take)},
   onStart:(time,append)=>editor?.onStart?.(time,append),
   onRecording:v=>{active=v;controls();editor?.recording?.(v)}
 });
@@ -60,7 +63,7 @@ async function submit(p){
     const r=await call('save',p);
     const verified=await call('result');
     if(r.state!=='saved'||verified.record.id!==r.record.id)throw Error('未能核对结果，请重试。');
-    done(r.record.refreshed?'已更新链接状态。':'已收下，可以在新会话重新打开。');
+    done(r.record.refreshed?'已更新链接状态。':p.transcribe?'已收下，电脑会在后台转写。重新打开可查看结果。':'已收下，可以在新会话重新打开。');
     $('heading').textContent=r.record.refreshed?'已检查出处':'已保存到灵感库';
   }finally{saving=false;controls()}
 }
@@ -68,7 +71,10 @@ $('save').onclick=safe(async()=>{
   const p=await editor.payload();
   if(!$('commentary').hidden){
     if($('note').value.trim())p.note=$('note').value;
-    if(voice)p.voice=encode(voice);
+    if(voice){
+      p.voice=encode(voice);
+      if($('transcribe').checked)p.transcribe=true;
+    }
   }
   await submit(p);
 });
@@ -77,6 +83,48 @@ $('cancel').onclick=safe(async()=>{
   await call('cancel');
   done('已取消，没有新增收藏。');
 });
+function showTranscript(note){
+  const panel=document.createElement('div');
+  $('history').append(panel);
+  const target={id:note.id,version:note.version};
+  function button(title,action,fields=()=>({})){
+    const b=document.createElement('button');
+    b.textContent=title;
+    b.onclick=safe(async()=>{
+      b.disabled=true;
+      try{render(await call(action,{target,...fields()}))}
+      finally{b.disabled=false}
+    });
+    panel.append(b);
+  }
+  function render(result){
+    const p=document.createElement('p');
+    panel.replaceChildren(p);
+    if(result.text){
+      p.textContent=(result.producer==='child'?'已纠正的转写':'电脑转写')+' · '+result.text;
+      const labels=document.createElement('p');
+      labels.textContent=result.labels.length?'可以试着搜「'+result.labels.join('」「')+'」':'可以按这句话找回照片。';
+      panel.append(labels);
+      const edit=document.createElement('textarea');
+      edit.value=result.text;edit.maxLength=8000;edit.hidden=true;
+      edit.setAttribute('aria-label','纠正这段转写');
+      const change=document.createElement('button');
+      change.textContent='纠正转写';
+      change.onclick=()=>{
+        change.remove();edit.hidden=false;edit.focus();
+        button('保存纠正','correct_transcript',()=>({trait:result.trait,text:edit.value}));
+        button('取消修改','transcript');
+      };
+      panel.append(change,edit);
+    }else{
+      p.textContent=result.detail||(note.auto_transcribe?'正在准备转写，原声可以回听。':'未授权转写，原声可以回听。');
+      if(note.auto_transcribe&&['failed','unavailable'].includes(result.state))
+        button('重试离线转写','retry_transcript');
+      if(['running','pending','not_indexed'].includes(result.state))button('查看转写进度','transcript');
+    }
+  }
+  render(note.transcription);
+}
 async function history(){
   $('history').hidden=false;
   for(const note of page.notes){
@@ -85,6 +133,7 @@ async function history(){
     }else{
       const audio=document.createElement('audio');audio.controls=true;
       audio.src=objectURL(await file(note));$('history').append(audio);
+      if(note.transcription)showTranscript(note);
       if(note.shutter_ms!=null){
         const at=document.createElement('button');
         at.textContent='快门在 '+note.shutter_ms/1000+' 秒';
@@ -97,6 +146,7 @@ async function history(){
 app.ontoolresult=safe(async r=>{
   if(page)return;
   page=r.structuredContent;
+  $('library').textContent=page.library?'灵感库 · '+page.library:'';
   if(page.record)await history();
   $('form').hidden=false;tell('');
   editor=await modes[page.mode]({$,page,tell,safe,call,submit,link,file,encode,objectURL,mic});

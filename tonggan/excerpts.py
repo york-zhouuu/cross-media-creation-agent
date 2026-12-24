@@ -45,8 +45,15 @@ def page_text(data, page):
     return raw.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n").rstrip()
 
 
+class InvalidPage(ValueError):
+    def __init__(self, count):
+        super().__init__("请选择有效页码")
+        self.count = count
+
+
 def validate_page(page, count):
-    require(type(page) is int and 1 <= page <= count, "请选择有效页码")
+    if type(page) is not int or not 1 <= page <= count:
+        raise InvalidPage(count)
 
 
 def render(data, page):

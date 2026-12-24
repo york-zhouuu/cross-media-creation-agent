@@ -127,6 +127,12 @@ class CaptureTest(unittest.TestCase):
         r=self.save(key,text=source,url=url,marks=[dict(start=3,end=6,excerpt="的夜空")],note="有光")
         for text in ("有光","的夜空"):
             self.assertEqual(self.session.search(text)["matches"][0]["target"],ref(r))
+        from tonggan.traits.jobs import Jobs
+        Jobs(self.lib).drain()
+        self.assertEqual([m["target"] for m in self.session.search("夜空")["matches"]],[ref(r)])
+        self.assertFalse(self.session.search("一片")["matches"])
+        full=self.session.search("一片",include_full_text=True)["matches"]
+        self.assertEqual([m["target"] for m in full],[r["asset"]])
         self.assertEqual(self.lib.get(**r["asset"])["text"],source)
         self.assertEqual(self.lib.get(**ref(r))["excerpt"],"的夜空")
         with self.assertRaises(ValueError):

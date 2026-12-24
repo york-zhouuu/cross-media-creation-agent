@@ -129,6 +129,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
   if(!root)throw Error('请通过 TONGGAN_LIBRARY 指定本机库');
   const host=await preview({root,file,intent,mode:process.env.TONGGAN_MODE,
     target:target?.startsWith('{')?JSON.parse(target):target||(file?'provided':undefined)});
+  console.log('电脑灵感库',root);
   console.log(host.url);
   for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>{host.close();process.exit(0)});
 }

@@ -70,7 +70,9 @@ class Jobs(TraitIndex):
             )
             return ref(row), token
 
-    def finish(self, job, observations, state="ready", detail=None, stage="collection"):
+    def finish(self, job, observations, state="ready", detail=None, stage="collection", transcript=None):
+        from .providers import publish_transcript
+
         target, token = job
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
@@ -89,7 +91,12 @@ class Jobs(TraitIndex):
                 except LookupError:
                     state = "unavailable"
                 else:
-                    self.publish(target, observations, stage=stage, replace=True)
+                    if transcript:
+                        current = self.transcript(target)
+                        if not current or (current["producer"] == "model" and current["state"] == "current"):
+                            publish_transcript(self, target, **transcript, stage=stage)
+                    else:
+                        self.publish(target, observations, stage=stage, replace=True)
             self.db.execute(
                 "UPDATE trait_jobs SET state=?,detail=?,token=NULL,lease=NULL WHERE owner=? AND token=?",
                 (state, detail, self.owner, token),

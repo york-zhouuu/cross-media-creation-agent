@@ -1,6 +1,26 @@
 const $=id=>document.getElementById(id);
 
-// Only newly captured sound is converted. Existing PCM WAV files stay byte-identical.
+// Preview and store the same local copy. Never re-encode an existing PCM WAV.
+export async function localAudio(file){
+  if(file.size>8388608)throw Error('文件过大，请选择 8 MiB 以内的短声音。');
+  if(!/\.(mp3|m4a)$/i.test(file.name))return file;
+  const audio=new Audio(),url=URL.createObjectURL(file);
+  try{
+    // Bound decoded memory before using Web Audio on a compressed file.
+    const duration=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('读取声音超时，请重新选择。')),10000);
+      audio.onloadedmetadata=()=>{clearTimeout(timer);resolve(audio.duration)};
+      audio.onerror=()=>{clearTimeout(timer);reject(Error('无法读取这段声音，请尝试导出 PCM WAV。'))};
+      audio.preload='metadata';audio.src=url;
+    });
+    if(!Number.isFinite(duration)||duration>170)throw Error('请选择 170 秒以内的 MP3 或 M4A 片段。');
+    const data=await wav(file).catch(()=>{throw Error('此浏览器无法转换这段声音，请尝试 PCM WAV。')});
+    return new File([data],file.name+' · WAV 副本.wav',{type:'audio/wav'});
+  }finally{
+    audio.removeAttribute('src');URL.revokeObjectURL(url);
+  }
+}
+
 async function wav(blob){
   const decoded=await new OfflineAudioContext(1,1,24000).decodeAudioData(await blob.arrayBuffer());
   const n=decoded.length;

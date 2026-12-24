@@ -1,11 +1,10 @@
 """Request-scoped collection in Codex. Originals and all their anchors commit together."""
 import base64
-from datetime import datetime
 import secrets
 from time import monotonic
 
 from . import excerpts, links, media
-from .records import encode, now, ref, required
+from .records import encode, now, ref, required, parse_timestamp
 
 FILE_MAX = 16 * 1024 * 1024
 MODES = {"qq", "image", "text", "pdf", "article"}
@@ -98,7 +97,7 @@ def image(lib, at, p, target):
     if p.get("url"):
         links.web_url(p["url"])
     if p.get("captured_at"):
-        datetime.fromisoformat(p["captured_at"])
+        parse_timestamp(p["captured_at"])
     point = p.get("video_ms")
     require(point is None or type(point) is int and point >= 0, "视频位置应为非负毫秒")
     require(p.get("mime") in ("image/jpeg", "image/png", "image/webp"), "请提供 PNG、JPEG 或 WebP")
@@ -165,17 +164,20 @@ def collect(lib, at, *, mode, payload, verification=None, target=None, collected
     notes = []
     if p.get("note"):
         notes.append(ref(lib._express(at, text=required(p["note"]), sources=refs)))
+    consent = p.get("transcribe", False)
+    require(type(consent) is bool and (not consent or p.get("voice")), "请为这段口述单独确认转写")
     if p.get("voice"):
         voice = binary(p["voice"], 8*1024*1024)
+        item = lib._message(None, voice)
+        item.update(author="child", sources=lib._links(refs, at, "original"))
+        if consent:
+            item["auto_transcribe"] = True
         if mode == "image" and p.get("shutter_ms") is not None:
             point = p["shutter_ms"]
-            item = lib._message(None, voice)
             require(asset["source"] == "camera" and not target and type(point) is int and
                     0 <= point < item["duration_ms"], "快门位置超出录音，请重录或移除声音")
-            item.update(author="child", sources=lib._links(refs, at, "original"), shutter_ms=point)
-            notes.append(ref(lib._put("expression", item, at)))
-        else:
-            notes.append(ref(lib._express(at, voice=voice, sources=refs)))
+            item["shutter_ms"] = point
+        notes.append(ref(lib._put("expression", item, at)))
     primary = target if mode == "qq" and target else ref(rows[note_index])
     result = dict(**primary, asset=ref(asset), items=[ref(r) for r in rows], notes=notes)
     if collected_at:
@@ -211,17 +213,38 @@ class Capture:
     def expire(self):
         self.pages = {k: v for k,v in self.pages.items() if v["expires"] > monotonic()}
 
+    def transcription(self, voice):
+        from .traits.jobs import Jobs
+        jobs = Jobs(self.lib)
+        status = jobs.status(voice)
+        if status["state"] == "disabled":
+            return dict(status, detail="未启用离线处理，仍可回听原声。")
+        try:
+            root = jobs.transcript(voice)
+        except LookupError:
+            return dict(state="unavailable", detail="这段话的依据暂时无法查看。")
+        if not root:
+            return status
+        if root["state"] != "current":
+            return dict(state=root["state"], detail="转写已停用，仍可回听原声。")
+        labels = [t["label"] for t in jobs.visible(voice) if ref(root) in t["derived_from"]]
+        return dict(state="ready", text=root["label"], producer=root["producer"],
+                    trait=ref(root), labels=labels)
+
     def open(self, mode, target=None):
         self.expire()
         require(mode in MODES and len(self.pages)<100, "请核对入口或关闭已打开的页面")
         request_id = secrets.token_hex(16)
-        state = dict(mode=mode, request_id=request_id, target=target)
+        state = dict(mode=mode, request_id=request_id, target=target, library=self.lib.root.name)
         if target:
             row, = self.lib.read("record", **target)
             asset = row.get("original", row)
             require(asset.get("medium") == mode, "记录和入口不匹配")
             state.update(record=row, original=asset,
                          items=self.lib.spans(**ref(asset)), notes=self.lib.expressions(**target))
+            for note in state["notes"]:
+                if note.get("mime") == "audio/wav":
+                    note["transcription"] = self.transcription(ref(note))
         self.pages[request_id] = dict(mode=mode,target=target,expires=monotonic()+1800)
         return state
 
@@ -248,11 +271,11 @@ class Capture:
     def remember_text(self, operation, text):
         return self.lib.save("write/"+required(operation), "bundle", mode="text", payload={"text":text})
 
-    def search(self, query):
+    def search(self, query, include_full_text=False):
         from .traits.index import matching_targets
         with self.lib.db:
             self.lib.db.execute("BEGIN")
-            return matching_targets(self.lib, query)
+            return matching_targets(self.lib, query, include_full_text)
 
     def action(self, request_id, action, payload=None):
         self.expire()
@@ -275,6 +298,20 @@ class Capture:
             else:
                 data = binary(p["data"])
             return excerpts.render(data, p["page"])
+        elif action in ("transcript", "correct_transcript", "retry_transcript") and target:
+            from .traits.session import TraitSession
+            voice = p["target"]
+            allowed = [ref(n) for n in self.lib.expressions(**target) if n.get("mime") == "audio/wav"]
+            require(voice in allowed, "只能查看当前收藏的口述")
+            if action == "correct_transcript":
+                session = TraitSession(self.lib)
+                current = self.transcription(voice)
+                require(current.get("trait") == p["trait"] and p["trait"], "转写已更新，请重新查看")
+                session.feedback(request_id + "/" + stamp, p["trait"], "correct", p["text"])
+            elif action == "retry_transcript":
+                require(self.lib.get(**voice).get("auto_transcribe") is True, "请先授权这段口述")
+                TraitSession(self.lib).index.enqueue(voice, force=True)
+            return self.transcription(voice)
         elif action == "file" and target:
             row, = self.lib.read("record", **target)
             asset = row.get("original", row)

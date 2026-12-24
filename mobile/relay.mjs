@@ -52,6 +52,7 @@ export async function startRelay({directory,readerHash,port=0,host='127.0.0.1',o
   }
   function state(row){
     if(!row)return {state:'missing'};
+    if(row.problem==='invalid'&&row.proof)return {state:'failed',hash:row.hash,rejection:row.proof};
     if(row.proof)return {state:'received',hash:row.hash,proof:row.proof};
     return {state:row.problem?'failed':'waiting',hash:row.hash,problem:row.problem};
   }
@@ -126,10 +127,11 @@ export async function startRelay({directory,readerHash,port=0,host='127.0.0.1',o
     check(valid(id,32)&&valid(p.hash));
     const row=get('SELECT hash,proof FROM items WHERE device=? AND id=?',device,id);
     check(row&&row.hash===p.hash,409,'记录已变化或过期');
-    if(path==='ack'){
+    if(path==='ack'||path==='reject'){
       check(typeof p.proof==='string'&&/^[A-Za-z0-9+/=]{40,2048}$/.test(p.proof));
-      if(!row.proof)run('UPDATE items SET packet=NULL,proof=?,problem=NULL,at=? WHERE device=? AND id=?',p.proof,now(),device,id);
-      return {received:true};
+      if(!row.proof)run('UPDATE items SET packet=NULL,proof=?,problem=?,at=? WHERE device=? AND id=?',
+        p.proof,path==='reject'?'invalid':null,now(),device,id);
+      return {received:path==='ack'};
     }
     if(path==='problem'){
       check(['damaged','import','missing-key'].includes(p.reason));

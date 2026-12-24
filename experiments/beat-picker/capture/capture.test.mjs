@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {fixture} from '../sound/browser-fixture.mjs';
 
@@ -7,7 +8,7 @@ const rain=fileURLToPath(new URL('../../../examples/open-sounds/rain.wav',import
 const qq='https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV';
 const id=({id,version})=>({id,version});
 async function setup(t,mode,mic=false,init){
-  const ctx=await fixture(t,{mode},mic?rain:undefined);
+  const ctx=await fixture(t,{mode},mic===true?rain:mic||undefined);
   const {page,host,el,f,hit}=ctx;
   if(init)await page.addInitScript(init);
   page.setDefaultTimeout(18000);
@@ -186,12 +187,16 @@ test('拍照说一句，快门不断音，中断后补录，重开可听',async 
   await el('rec').evaluate(()=>window.tracks.at(-1).dispatchEvent(new Event('ended')));
   await f.getByText(/录音中断/).waitFor();
   const duration=await el('take').evaluate(a=>a.duration);
+  assert.equal(await el('transcribe').isChecked(),false);
+  await el('transcribe').check();
   await hit('append');await f.getByText('停止录音').waitFor();
   await page.waitForTimeout(1100);await hit('rec');await el('review').waitFor();
+  assert.equal(await el('transcribe').isChecked(),false);
   assert.ok(await el('rec').evaluate(()=>window.tracks.every(t=>t.readyState==='ended')));
   const receipt=await save();await reopen();
   await el('history').locator('audio').evaluate(async a=>{await a.play();a.pause()});
   const {records:[voice]}=await run('read_library',{view:'record',...receipt.notes[0]});
+  assert.equal(voice.auto_transcribe,undefined);
   assert.ok(voice.shutter_ms>0&&voice.shutter_ms<voice.duration_ms);
   assert.ok(voice.duration_ms>duration*1000);
   console.log('快门与最终录音毫秒',voice.shutter_ms,voice.duration_ms);
@@ -263,4 +268,33 @@ test('同一个本机库跨媒介保存，重开后用共同点评找回每种�
     assert.equal(r.notes[0].text,'同一场雨');
     assert.deepEqual(id(r.record),target);
   }
+});
+
+const speech=fileURLToPath(new URL('../../../.tonggan/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17/test_wavs/zh.wav',import.meta.url));
+test('桌面语音经允许后离线转写，回看纠正会更新检索依据', {
+  skip:!existsSync(speech)&&'先运行 python3.11 scripts/setup-voice.py 安装模型样例'
+},async t=>{
+  const {page,el,f,hit,save,reopen,run,search}=await setup(t,'image',speech);
+  await hit('talk');await f.getByText('停止录音').waitFor();
+  await page.waitForTimeout(2100);await hit('shutter');await el('photo').waitFor();
+  await page.waitForTimeout(3420);await hit('rec');await el('review').waitFor();
+  await el('transcribe').check();
+  const saved=await save(),target=saved.notes[0];
+  for(let i=0;i<60;i++){
+    const {job}=await run('read_traits',{target});
+    if(job.state==='ready')break;
+    assert.ok(['pending','running'].includes(job.state),JSON.stringify(job));
+    await page.waitForTimeout(250);
+  }
+  await reopen();
+  await f.getByText('纠正转写',{exact:true}).click();
+  const text=f.getByLabel('纠正这段转写');
+  assert.match(await text.inputValue(),/下午5点/);
+  await text.fill('车一开，窗上的光往后跑');
+  await f.getByText('保存纠正',{exact:true}).click();
+  await f.getByText(/已纠正的转写/).waitFor();
+  assert.equal((await search('下午5点')).length,0);
+  const [match]=await search('有移动感的照片');
+  assert.deepEqual(match.target,id(saved));
+  assert.equal(match.traits[0].evidence[0].quote,'往后跑');
 });

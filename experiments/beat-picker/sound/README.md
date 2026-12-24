@@ -4,14 +4,14 @@
 
 ## 先试一段手鼓
 
-在仓库根目录运行。要求本机有 Codex CLI、Node.js 和 Python 3。已有依赖时可跳过 `npm ci`。
+在仓库根目录运行。要求本机有 Codex CLI、Node.js 24 以上和 Python 3.11 以上。已有依赖时可跳过 `npm ci`。
 
 ```sh
 cd experiments/beat-picker
 npm ci
 npm run build
-export PYTHON_BIN="$(command -v python3)"
-export TONGGAN_LIBRARY="$PWD/.tonggan/sound-demo"
+export PYTHON_BIN="$(command -v python3.11 || command -v python3)"
+export TONGGAN_LIBRARY="$HOME/.tonggan/demo"
 TONGGAN_FILE="$PWD/../../examples/open-sounds/djembe.wav" npm run sound
 ```
 
@@ -25,7 +25,7 @@ TONGGAN_FILE="$PWD/../../examples/open-sounds/djembe.wav" npm run sound
 | 给已有片段补一句 | `TONGGAN_TARGET='{"id":"替换为片段 ID","version":1}' TONGGAN_INTENT=comment npm run sound` |
 | 按标识回听 | 将上行操作改为 `TONGGAN_INTENT=listen` |
 
-支持 8 MiB 以内、单声道或双声道、16 位 PCM WAV。单次录音最长两分钟，停止后在浏览器转为 24 kHz 单声道 WAV，回听并确认才会保存。口述单独关联指定目标。开启录音需要浏览器允许麦克风。新声音和口述不会在页面加载时申请权限。
+支持 8 MiB 以内、单声道或双声道、16 位 PCM WAV。浏览器能解码的 MP3、M4A 限 8 MiB 和 170 秒，本机转为 24 kHz 单声道 WAV 副本后试听和收藏。原压缩文件仍在设备上，收藏位置以试听副本为准。单次录音最长两分钟，停止后在浏览器转为 24 kHz 单声道 WAV，回听并确认才会保存。口述单独关联指定目标。开启录音需要浏览器允许麦克风。新声音和口述不会在页面加载时申请权限。
 
 ## 在 Codex 会话中使用
 
@@ -41,6 +41,8 @@ codex -c "mcp_servers.tonggan_sound.command=\"$(command -v node)\"" \
 启动 `server.mjs` 时依次传入库目录、Python 路径、可选的预授权 WAV 路径。最后一项对应 provided。页面选文件时通过用户选择器交付音频，模型工具没有任意读文件路径的参数。操作页从 `sound_audio` 的返回元数据加载音频，普通库查询只返回记录信息。旧实验的 `selection.json` 不参与。
 
 ## 复跑测试
+
+压缩格式用例用 FFmpeg 转换仓库的雨声样例。可用系统 FFmpeg 或[安装脚本](../../../docs/p2-traits.md#在电脑上安装一次)提供的版本。
 
 ```sh
 # 在 experiments/beat-picker 下。若 playwright 模块和 Chrome 不在默认位置，指定本机路径

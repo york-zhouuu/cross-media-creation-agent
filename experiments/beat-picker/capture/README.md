@@ -4,14 +4,14 @@
 
 ## 如何使用
 
-在仓库根目录执行。需要 Python 3、Node.js、Codex CLI。PDF 功能用本机 Poppler 的 `pdfinfo`、`pdftoppm`、`pdftotext`。其他入口不依赖这三条命令。
+在仓库根目录执行。建议 Python 3.11、Node.js 24 以上和 Codex CLI。需要离线转写时，先按[拍照说一句](../../../docs/p2-traits.md#拍照说一句)安装本机模型。PDF 功能用本机 Poppler 的 `pdfinfo`、`pdftoppm`、`pdftotext`。其他入口不依赖这三条命令。
 
 ```sh
 cd experiments/beat-picker
 npm ci
 npm run build
-export PYTHON_BIN="$(command -v python3)"
-export TONGGAN_LIBRARY="$PWD/.tonggan/demo"
+export PYTHON_BIN="$(command -v python3.11 || command -v python3)"
+export TONGGAN_LIBRARY="$HOME/.tonggan/demo"
 TONGGAN_MODE=image npm run sound
 ```
 
@@ -19,8 +19,8 @@ TONGGAN_MODE=image npm run sound
 
 | 入口 | 在操作页可以做什么 | 再次打开 |
 | --- | --- | --- |
-| `qq` | 粘贴单曲或分享链接，点检查，选填标题、0:38、文字或语音。无法验证时可以主动保留未核实出处 | 查看原链接和时间点，重新检查，或选择获准使用的本地 WAV。试听后核对版本和本地位置，再确认关联 |
-| `image` | 选 PNG、JPEG 或 WebP。也可以只拍照或边说边拍。用手指或鼠标框出一个或多个矩形，在下拉框选择点评对象 | 显示原图和已存区域，突出当前区域。可新增框选或补一句。点击快门时间从录音的对应位置回听 |
+| `qq` | 粘贴单曲或分享链接，点检查，选填标题、0:38、文字或语音。无法验证时可以主动保留未核实出处 | 查看原链接和时间点，重新检查，或选择获准使用的本地 WAV 或从短 MP3、M4A 转换的 WAV 副本。试听后核对版本和本地位置，再确认关联 |
+| `image` | 选 PNG、JPEG 或 WebP。也可以只拍照或边说边拍。用手指或鼠标框出一个或多个矩形，在下拉框选择点评对象 | 显示原图和已存区域，突出当前区域。可新增框选或补一句。点击快门时间从录音的对应位置回听。勾选离线转写后还可查看线索、纠正转写或重试 |
 | `text` | 写下自己的文字。可直接收全文，或选中文字后点“留下选中的字” | 回到原文和选区 |
 | `pdf` | 选文件、翻页，在原页下的提取文本中划选。扫描页可手录，点“加入手录摘句” | 打开保存的原 PDF，回到摘录页。手录单独注明 |
 | `article` | 粘贴公众号文章链接、可选标题和原文，可多处划选 | 原文、摘录和自己的话分开，可以回到原文章 |

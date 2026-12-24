@@ -1,6 +1,6 @@
 import {App} from '@modelcontextprotocol/ext-apps';
 import {waveform,seconds} from './wave.mjs';
-import {recorder} from './recorder.mjs';
+import {recorder,localAudio} from './recorder.mjs';
 
 const $=id=>document.getElementById(id);
 const app=new App({name:'tonggan-sound',version:'1.0.0'},{});
@@ -49,6 +49,7 @@ function base64(buffer){
 }
 async function display(info,buffer){
   page=info;
+  $('library').textContent=info.library?'灵感库 · '+info.library:'';
   $('heading').textContent=title[page.intent];
   $('sound').hidden=true;
   valid=false;
@@ -62,7 +63,7 @@ async function display(info,buffer){
   message({create:'“用这一段”只用于这次创作。',comment:'说一句或写一句，都会留在上面这段声音下。',
     record:'点开始录音后才会申请麦克风。停止后可以先回听。',
     listen:'这是保存时的范围。'}[page.intent]||
-    (page.source?'拖动两端，或直接输入秒数。试听不会新增收藏。':'选择 8 MiB 以内的 16 位 PCM WAV，或自己录一段。'));
+    (page.source?'拖动两端，或直接输入秒数。试听不会新增收藏。':'可选 8 MiB 内的 PCM WAV。MP3、M4A 最长 170 秒，收下的是本机转换的 WAV 副本。'));
 }
 async function stage(buffer,title,recording){
   if(buffer.byteLength>8388608)throw Error('文件过大，请使用 8 MiB 以内的 WAV。');
@@ -95,9 +96,9 @@ async function commit(action,values={}){
   }
 }
 $('file').onchange=()=>guarded(async()=>{
-  const file=$('file').files[0];$('file').value='';
-  if(!file)return;
-  if(file.size>8388608)throw Error('文件过大，请选择 8 MiB 以内的短声音。');
+  const selected=$('file').files[0];$('file').value='';
+  if(!selected)return;
+  const file=await localAudio(selected);
   const bytes=await file.arrayBuffer();
   const initial=page;
   try{await display(await stage(bytes,file.name,false),bytes)}

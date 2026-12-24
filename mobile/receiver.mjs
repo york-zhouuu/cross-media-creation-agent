@@ -8,6 +8,10 @@ export function importOne(library,device,submission,entry){
     cwd:fileURLToPath(new URL('../',import.meta.url)),input:JSON.stringify({device,submission,entry}),
     stdio:['pipe','pipe','pipe'],encoding:'utf8',timeout:90000,maxBuffer:65536
   });
+  if(child.status===42){
+    const {pages}=JSON.parse(child.stdout);
+    if(Number.isSafeInteger(pages)&&pages>0)return {invalidPage:true,pages};
+  }
   if(child.status!==0)throw Error('电脑入库失败，请检查 Python、文件格式、Poppler 和磁盘空间');
   const record=JSON.parse(child.stdout);
   if(!record.id||!Number.isInteger(record.version))throw Error('无法核实回读结果');
@@ -31,6 +35,13 @@ export async function syncOnce(config,importer=importOne){
       const entry=await unseal(key,device,id,'entry',packet);
       reason='import';
       const record=await importer(config.library,device,id,entry);
+      if(record.invalidPage){
+        // Terminal input error. Seal the reason and page count just like a successful receipt.
+        const proof=await seal(key,device,id,'rejection',{hash,problem:'page',pages:record.pages});
+        await api('reject',{device,id,hash,proof:Buffer.from(proof).toString('base64')});
+        results.push({state:'failed',reason:'invalid'});
+        continue;
+      }
       // Never let the relay infer the record ID. Phone verifies the receipt before discarding its copy.
       const proof=await seal(key,device,id,'receipt',{hash,record});
       reason='transport';

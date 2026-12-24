@@ -1,3 +1,4 @@
+import {localAudio} from '../sound/recorder.mjs';
 const states={available:'可打开曲目页',unknown:'暂时无法核实',unavailable:'链接已失效'};
 function parseTime(value){
   if(!value.trim())return null;
@@ -56,17 +57,23 @@ export async function music({$,page,tell,safe,call,submit,link,file,objectURL,en
     $('source').append(label,audio);
   }
   $('source').insertAdjacentHTML('beforeend',`<h2>补上同一版本的声音</h2>
-    <label class="pick">选本地 WAV<input type="file" accept=".wav" id="local"></label>
+    <label class="pick">选择本地声音<input type="file" accept=".wav,.mp3,.m4a" id="local"></label>
+    <p class="hint">限 8 MiB。MP3、M4A 最长 170 秒，会转成 WAV 副本，请按副本位置确认。</p>
     <audio controls hidden id="compare"></audio>
     <label>本地对应时间<input id="localTime" placeholder="请输入本地秒数"></label>
     <button id="seek">从这里试听</button>
     <label><input id="match" type="checkbox" disabled> 已比较原曲，确认版本和时间点</label>`);
   $('save').textContent='确认关联';
   let current,listened=null;
-  $('local').onchange=()=>{
-    current=$('local').files[0];listened=null;$('match').checked=false;$('match').disabled=true;
-    if(current){$('compare').src=objectURL(current);$('compare').hidden=false}
-  };
+  $('local').onchange=safe(async()=>{
+    const selected=$('local').files[0];
+    current=listened=null;$('match').checked=false;$('match').disabled=true;
+    $('compare').pause();$('compare').hidden=true;
+    if(!selected)return;
+    const file=await localAudio(selected);
+    if($('local').files[0]!==selected)return;
+    current=file;$('compare').src=objectURL(current);$('compare').hidden=false;
+  });
   $('localTime').oninput=()=>{listened=null;$('match').checked=false;$('match').disabled=true};
   $('seek').onclick=safe(async()=>{
     const ms=parseTime($('localTime').value);

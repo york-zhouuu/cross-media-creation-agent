@@ -21,6 +21,7 @@ function ask(name,args) {
   });
 }
 createInterface({input:worker.stdout}).on('line', line => waiting.shift()?.(JSON.parse(line)));
+worker.on('error',()=>console.error('本地库启动失败，请核对 Python 解释器路径。'));
 worker.on('close', () => {
   for (const resume of waiting.splice(0)) resume({error:'本地库已断开，请重新连接'});
 });
@@ -90,14 +91,14 @@ tool('remember_text','只在明确要求记下本人的一句话时直接保存�
 tool('recent_mobile','按手机收下时间倒序列出电脑已收到的收藏。用 target 核对详情。sound 用 open_sound 回听，其他用 open_capture。',{
   limit:z.number().int().positive().max(100).optional()
 },{read:true});
-tool('search_capture','按原文、标题、地点、网址或点评查找收藏。sound 用 open_sound，其他用返回的 mode 和 target 打开。',{
-  query:z.string().min(1).max(1000)
+tool('search_capture','按原文、标题、地点、网址、点评或已获授权的口述线索查找收藏。仅划选公众号摘录时默认搜摘录，明确查全文才传 include_full_text。sound 用 open_sound，其他用返回的 mode 和 target 打开。',{
+  query:z.string().min(1).max(1000),include_full_text:z.boolean().optional()
 },{read:true});
 tool('open_capture','打开通感收藏页。qq 曲目链接或补音频，image 图片圈选和拍照，text 自写，pdf 选页，article 公众号。传目标可回看或补充。',{
   mode:z.enum(['qq','image','text','pdf','article']),target:record.optional()
 },{page:'capture',read:true});
 tool('capture_action','仅限操作页。确认时写入，检查 QQ 音乐时访问曲目页。',{
-  request_id:token,action:z.enum(['verify','save','cancel','result','file','page']),
+  request_id:token,action:z.enum(['verify','save','cancel','result','file','page','transcript','correct_transcript','retry_transcript']),
   payload:z.record(z.string(),z.unknown()).optional()
 },{app:true,external:true});
 tool('capture_result','按本次请求核对是否已保存及长期标识。',{request_id:token},{read:true});

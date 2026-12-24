@@ -2,7 +2,8 @@
 
 from ..records import ref
 from .acoustics import acoustic
-from .index import inputs, trait
+from .index import inputs, trait, TraitIndex
+from . import offline
 from .language import concepts
 from .visual import colors
 
@@ -17,8 +18,21 @@ def extract(lib, target, *, detail=False):
     row, _ = inputs(lib, target)
     asset = lib._resolve(row["asset"]) if row["kind"] == "span" else row
     mime = asset.get("mime", "")
-    if row["kind"] == "expression" and "sha256" in row:
-        return report(state="unavailable", detail="语音可回听，转写需单独授权并配置本地服务")
+    if row["kind"] == "expression" and mime == "audio/wav":
+        if not lib.traits_enabled:
+            return report(state="disabled")
+        previous = TraitIndex(lib).transcript(target)
+        if previous:
+            # Backfill can refresh tags without sending the recording through ASR again.
+            return dict(observations=[], transcript=dict(
+                text=previous["label"], version=previous["method_version"]))
+        if row.get("auto_transcribe") is not True:
+            return report(state="unavailable", detail="未授权转写。可以回听原声或补一句文字。")
+        try:
+            result = offline.transcribe(lib.content(**target))
+        except offline.SpeechUnavailable as error:
+            return report(state="unavailable", detail=str(error))
+        return dict(observations=[], transcript=result)
     if row["kind"] == "expression" and row.get("author") == "codex":
         return report(
             [
