@@ -1,8 +1,22 @@
+# 让孩子凭自己的说法找回素材 · 概要设计
+
+[变更影响](impact.md) · [产品提案](proposal.md) · [详细设计](detailed-design.md) · [任务与证据](tasks.md)
+
+## 双向交接
+
+| 用途 | 提供方与条件 | 首次使用与可见结果 | 中断反馈与协同范围 |
+| --- | --- | --- | --- |
+| T1 | R1 提交可分析版本，工作进程按需运行 | 查询端可解释排队、完成或无依据 | 失败不阻断收藏，处理器重试要复查版本 |
+| T2 | M2 或桌面按本段许可送达口述 | 电脑同一事务发布转写与派生词，回看可核对原声 | 换录音清除同意，模型缺失留原声 |
+| T3 | 可访问的原文、当前特质与本人反馈 | 搜索给目标和依据，纠正后下一次查找使用新结果 | 过期或撤权时查询、详情和预览共同排除 |
+| T4 | 已选引用或当前临时声音 | 观察给预览读数，长期引用可以自由并置 | 过期重新选择，跳过提示不改变收藏 |
+| T5 | 孩子主动保留某次搭配 | R3 写新表达，新会话再取用 | 上游改动先复看，重试不重复收藏 |
+
 ## Context
 
 **一次收藏可以有多次发现。** 照片里的路灯、孩子说的“光往后跑”、系统提炼的“移动感”和两件素材相遇时想到的“路灯也在赶车”，需要能分别回答三个问题。依据在哪里？谁说的？换一个创作目标还适用吗？
 
-[已有研究笔记](../../../docs/creative-associations-research.md)区分重新观察与组合想象。[P1 本地库](../../../tonggan/records.py)已有原件、范围、表达、收藏、版本及写入回执。[手机接收端](../../../tonggan/mobile.py)也写入同一份库。当前 [search_capture](../../../tonggan/capture.py) 主要按已有文字匹配，[节奏脚本](../../../.agents/skills/tonggan-create/scripts/rhythm.py)处理短 PCM WAV 中清楚分隔的声响。P2 要把这些能力接到同一条可追溯的路径上。
+[已有研究笔记](../../../docs/creative-associations-research.md)区分重新观察与组合想象。[P1 本地库](../../../tonggan/records.py)已有原件、范围、表达、收藏、版本及写入回执。[手机接收端](../../../tonggan/mobile.py)也写入同一份库。当前 [search_capture](../../../tonggan/capture.py) 已同时匹配原文和可见特质，[节奏脚本](../../../.agents/skills/tonggan-create/scripts/rhythm.py)处理短 PCM WAV 中清楚分隔的声响。P2 已将这些能力接到可追溯的取用路径。沿用开放短语和可核对的规则，代价是覆盖有限。embedding 保持可选，即使未来引入也须能回到同一版本的可读依据。
 
 ## Goals / Non-Goals
 
@@ -50,13 +64,13 @@
   "created_at": "2026-12-18T10:00:00+08:00",
   "label": "先疏后密",
   "dimensions": ["疏密", "变化"],
-  "value": {"type": "intervals", "unit": "ms", "values": [3000, 2000, 1500, 700, 500]},
-  "subjects": [{"kind": "span", "id": "a", "version": 1}],
+  "value": {"type": "intervals", "unit": "ms", "basis": "clip_start", "values": [3000, 2000, 1500, 700, 500]},
+  "subjects": [{"kind": "span", "id": "a", "version": 1, "role": "subject", "start_ms": 1000, "end_ms": 9000}],
   "sources": [
     {"kind": "asset", "id": "beat-a", "version": 1, "role": "original"},
-    {"kind": "span", "id": "a", "version": 1, "role": "selection", "start_ms": 1000, "end_ms": 9000}
+    {"kind": "span", "id": "a", "version": 1, "role": "subject", "start_ms": 1000, "end_ms": 9000}
   ],
-  "evidence": [{"source_id": "a", "onsets_ms_in_clip": [0, 3000, 5000, 6500, 7200, 7700]}],
+  "evidence": [{"basis": "original", "start_ms": 1000, "end_ms": 9000, "window_ms": 10, "onsets_ms_in_clip": [0, 3000, 5000, 6500, 7200, 7700]}],
   "derived_from": [],
   "producer": "algorithm",
   "method": "impulses",
@@ -129,7 +143,7 @@ flowchart TD
 ### 7. 发布、更新与权限
 
 - 在 [P1 长期库](../../../tonggan/records.py)旁增加可重建的特质索引、来源引用与反馈记录。重新生成特质不增加素材或表达版本。原件变更、调选段或纠错只使依赖该输入的结果过期。原话追加与收藏开关不会让独立音频测量失效。
-- 任务按归属、输入版本集合、范围、处理方法版本和必要参数识别重试。发布时再核对当前版本。相同线索合并展示，保留各自依据，不按文字去重孩子主动追加的表达。迟到结果不能覆盖新版本，旧引用按授权读历史。
+- 队列按归属、目标 ID 和版本去重，另存流水线版本。范围与上游依赖从目标版本展开，提取方法版本保存在特质中。发布时再核对当前版本。相同线索合并展示，保留各自依据，不按文字去重孩子主动追加的表达。迟到结果不能覆盖新版本，旧引用按授权读历史。
 - 读取前核对所有必要来源和归属。丢失或无权读取时不泄露相关推断，不改用同名文件。仍有权查看的个人原话可独立返回。失败、无可用证据和被孩子否定是三种不同状态。
 - 复用 [现有 MCP 入口](../../../experiments/beat-picker/sound/server.mjs)提供查询、查看依据、按需重看、交叉、反馈及明确收藏。普通查询不触发永久写入。返回长期引用、作者、可用能力、相关依据与临时状态。支持从命中线索回到原图区域、声音选段、摘录或当时的表达。
 

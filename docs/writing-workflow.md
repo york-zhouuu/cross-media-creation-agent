@@ -108,21 +108,39 @@ git config user.email "你的 GitHub 提交邮箱"
 
 ## 2 写之前先弄清要改哪一段
 
-OpenSpec 把一次打算做的改动放进一个目录。项目目前已有一份整体变更 `add-cross-media-creation-prototype`。如果你细化其中的导入、存储、特征与标签生产或召回，先从现有变更里找对应部分。每一轮可以集中写一个体验，例如「按快门后录音继续」。一个变更允许反复修订。
+OpenSpec 把一次打算做的改动放进一个目录。项目的整体变更 `add-cross-media-creation-prototype` 管创作目标和阶段交接。具体的采集、写库、特征生产和召回另有负责文档，先查下表。每一轮可以集中写一个体验，例如「按快门后录音继续」。一个变更允许反复修订。
 
 ```text
 openspec list --json
 openspec status --change add-cross-media-creation-prototype
 ```
 
-`openspec list` 帮你确认正在讨论哪项变更。`openspec status` 展示这项变更自己的流程。上面这个历史例子使用 `spec-driven`，有四类文档。新变更默认用 [tonggan](../openspec/config.yaml)，有七类文档。`4/4` 或 `7/7` 只表示相应材料已存在。还要看任务、审阅结论和可复查的验收结果。
+`openspec list` 帮你确认正在讨论哪项变更。`openspec status` 展示这项变更自己的流程。上面的整体变更和新建变更都用 [tonggan](../openspec/config.yaml)，有七类文档。另外五份保留 `spec-driven` 的变更仍有四类文档。`4/4` 或 `7/7` 只表示相应材料已存在。还要看任务、审阅结论和可复查的验收结果。
+
+### 四个核心变更在哪里
+
+| 你想核对什么 | 负责的变更和用途 | 设计与验收 |
+| --- | --- | --- |
+| 找回后怎样用到作品，哪些环节能演示 | [整体创作 A1–A4](../openspec/changes/add-cross-media-creation-prototype/impact.md) | [详细设计](../openspec/changes/add-cross-media-creation-prototype/detailed-design.md) · [任务](../openspec/changes/add-cross-media-creation-prototype/tasks.md) · [审阅](../openspec/changes/add-cross-media-creation-prototype/review.md) |
+| 原件、选段和每句话怎样保存、回听 | [记录与声音 R1–R4](../openspec/changes/add-inspiration-records-and-sound-capture/impact.md) | [详细设计](../openspec/changes/add-inspiration-records-and-sound-capture/detailed-design.md) · [任务](../openspec/changes/add-inspiration-records-and-sound-capture/tasks.md) · [审阅](../openspec/changes/add-inspiration-records-and-sound-capture/review.md) |
+| 断网后怎样补传，何时能说电脑已收 | [手机交接 M1–M4](../openspec/changes/pair-mobile-capture-relay/impact.md) | [详细设计](../openspec/changes/pair-mobile-capture-relay/detailed-design.md) · [任务](../openspec/changes/pair-mobile-capture-relay/tasks.md) · [审阅](../openspec/changes/pair-mobile-capture-relay/review.md) |
+| 孩子说的话怎样变成可纠正的检索线索 | [特征与标签 T1–T5](../openspec/changes/produce-inspiration-traits/impact.md) | [详细设计](../openspec/changes/produce-inspiration-traits/detailed-design.md) · [任务](../openspec/changes/produce-inspiration-traits/tasks.md) · [审阅](../openspec/changes/produce-inspiration-traits/review.md) |
+
+例如“拍照说一句”从 M2 的取景和录音开始，M3 将一次提交交给 R1。电脑核实原件和定位后就能确认收下。T1–T3 解释何时有转写、如何查到那扇窗、听错了怎么改。想把结果用到作品，再看 A2–A4。编号是这些文档里的用途标记，CLI 使用目录名。
+
+[图片圈选](../openspec/changes/capture-image-regions/proposal.md)、[QQ 音乐](../openspec/changes/capture-qq-music-links/proposal.md)、[文字摘录](../openspec/changes/capture-text-excerpts/proposal.md)、[声音选段页](../openspec/changes/connect-codex-sound-picker/proposal.md)、[Ardot 星形实验](../openspec/changes/verify-ardot-star-rhythm/proposal.md)保留原流程。续写时先读对应目录的 `.openspec.yaml`。一个主题跨两份变更，就在双方注明交接位置。
+
+### 拿看展拍照练习读文档
 
 | 文件 | 回答的问题 | 看展拍照的例子 |
 |---|---|---|
+| [impact.md](../openspec/changes/pair-mobile-capture-relay/impact.md) | 影响哪条体验 | 收下时保留语音和授权，回家还能找到原图。 |
 | [proposal.md](../openspec/changes/add-cross-media-creation-prototype/proposal.md) | 为什么做，这一轮涉及哪些能力 | 给孩子一个在取景时留住当下感想的入口。 |
 | [design.md](../openspec/changes/add-cross-media-creation-prototype/design.md) | 用户怎么走，系统怎么交接，遇到中断怎么继续 | 进入取景、授权、看到录音计时、按快门、说完、回听、收下。接着描述麦克风未授权或录音中断时可走的路径。 |
+| [detailed-design.md](../openspec/changes/produce-inspiration-traits/detailed-design.md) | 系统怎样把数据交给下一步 | 转写产生有证据的线索，点开时能回到原位置。 |
 | [灵感库规格](../openspec/changes/add-cross-media-creation-prototype/specs/inspiration-library/spec.md) | 什么输入会产生什么可观察的行为 | 说到一半按快门，确认页可以回听快门前后，最后在同一条灵感里看到图和声音。 |
 | [tasks.md](../openspec/changes/add-cross-media-creation-prototype/tasks.md) | 开发按什么顺序做，怎样认定某项完成 | 先定图和音的交接，再做取景与回放，最后让录音和照片一起入库。 |
+| [review.md](../openspec/changes/produce-inspiration-traits/review.md) | 哪些结论可以复查 | 分辨真实中文样本、固定句子和还未完成的儿童试玩。 |
 
 想法还在讨论时，可以先说「请探索看展拍照，查移动端录音依据，给我两种可操作的流程，写成一段供我们对齐」。方向明确后再说「请把选定的流程写进现有变更的设计、规格和任务」。正式写入可用仓库自带的 `$tonggan-propose`。已有变更保留自己的 `.openspec.yaml`，不用为换流程重建目录。
 
@@ -178,10 +196,10 @@ git switch -c docs/inspiration-import
 下面是旧变更的四类材料示例，续写时仍按原流程操作。 [OpenSpec 官方说明](https://github.com/Fission-AI/OpenSpec)
 
 ```text
-openspec instructions proposal --change add-cross-media-creation-prototype --json
-openspec instructions design --change add-cross-media-creation-prototype --json
-openspec instructions specs --change add-cross-media-creation-prototype --json
-openspec instructions tasks --change add-cross-media-creation-prototype --json
+openspec instructions proposal --change capture-image-regions --json
+openspec instructions design --change capture-image-regions --json
+openspec instructions specs --change capture-image-regions --json
+openspec instructions tasks --change capture-image-regions --json
 ```
 
 ### 按一个行为写一条需求

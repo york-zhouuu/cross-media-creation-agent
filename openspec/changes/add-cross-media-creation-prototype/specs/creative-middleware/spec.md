@@ -1,8 +1,12 @@
+[用途与接口](../../detailed-design.md) · [分组验收](../../tasks.md)
+
+A2 由 T3、T4 提供可打开的来源和预览读数，T5 依确认保存联想。A3 写入及 A4 采用分别核实。
+
 ## ADDED Requirements
 
 ### Requirement: Codex 协调通感和 Ardot
 
-首版 SHALL 由 Codex 对话接收创作请求，按通感创意 Skill 组织本地素材读取、跨媒介预览和 Ardot 操作。两端状态分别判断。通感 MCP 尚未部署时 SHALL 支持指定目录加本地脚本完成预览。
+首版 SHALL 由 Codex 对话接收创作请求，按通感创意 Skill 组织本地素材读取、跨媒介预览和 Ardot 操作。两端状态分别判断。使用本地工具时，系统 SHALL 从当前授权目标或本次临时选段读取预览。通感 MCP 不可用时 SHALL 支持指定目录加本地脚本完成预览。
 
 #### Scenario: 孩子从已经画好的星星开始
 - **WHEN** 孩子给出一个 Ardot 对象和指定的鼓点

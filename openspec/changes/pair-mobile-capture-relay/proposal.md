@@ -1,3 +1,5 @@
+# 手机离线收下，回到电脑继续
+
 ## Why
 
 孩子在展厅拍下一扇蓝窗，说“像海浪在往上走”。这时家里的电脑已经关机。回家打开 Codex，应该能找到这张照片和当时的声音，断网补传也只出现一次。
@@ -12,12 +14,16 @@
 
 ### New Capabilities
 
-- `mobile-capture-handoff` — 手机配对、离线采集、加密中转和电脑持久接收。
+- [`mobile-capture-handoff`](specs/mobile-capture-handoff/spec.md) — 手机配对、离线采集、加密中转和电脑持久接收。
 
 ### Modified Capabilities
 
 无已归档规格需要修改。
 
 ## Impact
+
+重开先看草稿与待收状态。PDF 页码错误时保留文件、摘录和点评，改完重发。电脑暂未接收时仍能在手机查看进度。验收截至同库新会话读回，不包含生产环境上线。
+
+[变更影响](impact.md) · [概要设计](design.md) · [详细设计](detailed-design.md) · [任务](tasks.md) · [审阅](review.md)
 
 沿用[前四阶段的本地库与采集组件](../../../docs/p1-collection-results.md)。新增移动网页、可单独部署的中转服务和电脑接收程序。2026 年 12 月 17 日确认本次只交付可部署版本，使用隔离库联调，不发布到公网。

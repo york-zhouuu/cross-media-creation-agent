@@ -1,3 +1,7 @@
+[用途与接口](../../detailed-design.md) · [分组验收](../../tasks.md)
+
+T1 按 R1 版本处理并发布。T2 补入口述。T3 检查命中、纠正、历史和失效。
+
 ## ADDED Requirements
 
 ### Requirement: 特质可定位并支持开放描述
