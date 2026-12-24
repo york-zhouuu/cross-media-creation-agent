@@ -18,6 +18,21 @@
 
 你也可以随时说「这步请你替我做，然后解释结果」或「先让我自己试一遍」。登录 GitHub 时，在自己的浏览器完成账号授权。
 
+### 通感项目里的四个入口
+
+请在 Codex 打开含 `AGENTS.md` 的项目根目录。已有副本拉取更新后，新开项目会话。下面四个 Skill 都在项目里，可以点链接看它们的工作方式。用自然语言描述目的也可以，Agent 会按启动说明找到对应文件。
+
+| 你想做的事 | 可以直接发给 Agent 的话 | 这一步会改变什么 |
+| --- | --- | --- |
+| [写提案](../.agents/skills/tonggan-propose/SKILL.md) | `$tonggan-propose` 把我们确认的“找回上周拍的窗户”写成一份提案，先查有无同一变更 | 新建或修订本地规格材料，列出待决定的体验 |
+| [审阅](../.agents/skills/tonggan-review/SKILL.md) | `$tonggan-review` 只读检查这份设计，尤其看权限取消后还能不能看到旧结果 | 返回依据和遗漏，审阅者不改文件 |
+| [实施](../.agents/skills/tonggan-apply/SKILL.md) | `$tonggan-apply` 按指定变更实施第一组，验收后告诉我怎么复查 | 在委托范围内改代码、跑测试并更新任务 |
+| [归档](../.agents/skills/tonggan-archive/SKILL.md) | `$tonggan-archive` 只归档我指定且已验收的变更 | 核实通过后合并有效规格，移动这份变更并更新引用 |
+
+只想讨论时说“先帮我探索方案，暂时不写文件”。如果看不到 Skill 菜单，先确认打开了仓库根目录，再说“按 `.agents/skills/tonggan-propose/SKILL.md` 带我写提案”。无需复制全局 Skills、配置个人目录或执行 `openspec init`。这些工具也不会因为写完提案就自动推送 GitHub。
+
+需要独立审阅时，让未参与该部分的同伴或获准的独立 Agent 阅读原始需求、变更路径、代码基线和未提交范围。主笔把真实意见登记在 `review.md`，写明待审、阻塞、通过或已失效。设计完成后审一次，涉及共享接口、权限、存储或恢复的重要组完成后审该组，交付前再查一次跨组结果。尚未安排独立审阅时可以先自己核对，记录为自查。
+
 ### 看懂五个词
 
 | 词 | 在这次协作里是什么意思 |
@@ -40,7 +55,18 @@ openspec --version
 gh --version
 ```
 
-手册以项目已校验的 **OpenSpec 1.3.1** 为例。若需要安装，建议使用 Node.js 22.20 或更新版本，并运行以下命令。安装后重新打开终端，确认 `openspec --version` 能输出版本。 [OpenSpec 官方说明](https://github.com/Fission-AI/OpenSpec)
+### 不想全局安装时
+
+只看方案可以直接读 Markdown。需要运行 CLI 时，本手册使用 **OpenSpec 1.3.1**。已有 Node.js 和 npm 就可以在项目根目录让 Agent 运行以下命令，首次需要联网下载工具。推荐 Node.js 22.20 或更新版本。
+
+```text
+npx --yes @fission-ai/openspec@1.3.1 schema which tonggan --json
+npx --yes @fission-ai/openspec@1.3.1 list --json
+```
+
+第一条应显示 `"source": "project"`，路径以 `openspec/schemas/tonggan` 结尾。第二条显示现有变更。后文的 `openspec` 都可以替换成 `npx --yes @fission-ai/openspec@1.3.1`。离线且未缓存 CLI 时先读[流程与七类模板](../openspec/schemas/tonggan)，将未执行的机器校验列为待办。
+
+习惯全局命令的同伴也可以选择以下安装方式。 [OpenSpec 官方说明](https://github.com/Fission-AI/OpenSpec)
 
 ```text
 npm install -g @fission-ai/openspec@1.3.1
@@ -89,7 +115,7 @@ openspec list --json
 openspec status --change add-cross-media-creation-prototype
 ```
 
-`openspec list` 帮你确认正在讨论哪项变更。`openspec status` 展示提案、设计、规格和任务四类文档的状态。看到 `4/4 artifacts complete` 表示四类文档齐了。实现进度看 `tasks.md` 的复选框和对应验收结果。
+`openspec list` 帮你确认正在讨论哪项变更。`openspec status` 展示这项变更自己的流程。上面这个历史例子使用 `spec-driven`，有四类文档。新变更默认用 [tonggan](../openspec/config.yaml)，有七类文档。`4/4` 或 `7/7` 只表示相应材料已存在。还要看任务、审阅结论和可复查的验收结果。
 
 | 文件 | 回答的问题 | 看展拍照的例子 |
 |---|---|---|
@@ -98,12 +124,14 @@ openspec status --change add-cross-media-creation-prototype
 | [灵感库规格](../openspec/changes/add-cross-media-creation-prototype/specs/inspiration-library/spec.md) | 什么输入会产生什么可观察的行为 | 说到一半按快门，确认页可以回听快门前后，最后在同一条灵感里看到图和声音。 |
 | [tasks.md](../openspec/changes/add-cross-media-creation-prototype/tasks.md) | 开发按什么顺序做，怎样认定某项完成 | 先定图和音的交接，再做取景与回放，最后让录音和照片一起入库。 |
 
-想法还在讨论时，可以先说「请探索看展拍照，查移动端录音依据，给我两种可操作的流程，写成一段供我们对齐」。方向明确后再说「请把选定的流程写进现有变更的设计、规格和任务」。使用支持相关 Skill 的 Agent 时，也可以调用 `openspec-explore` 或 `openspec-propose`。上面两条自然语言指令同样可以启动对应工作。
+想法还在讨论时，可以先说「请探索看展拍照，查移动端录音依据，给我两种可操作的流程，写成一段供我们对齐」。方向明确后再说「请把选定的流程写进现有变更的设计、规格和任务」。正式写入可用仓库自带的 `$tonggan-propose`。已有变更保留自己的 `.openspec.yaml`，不用为换流程重建目录。
 
 确实有一个独立主题需要单独评审时，可以创建一个独立的变更。先请 Agent 用 `openspec list --json` 检查现有条目，然后将下面的示例名换成这次主题的英文短名，用小写字母和连字符组成。命令会创建目录和变更元数据，接着按 CLI 给出的文件顺序写。 [OpenSpec 官方说明](https://github.com/Fission-AI/OpenSpec)
 
 ```text
-openspec new change refine-inspiration-import
+openspec new change refine-inspiration-import --schema tonggan
+openspec status --change refine-inspiration-import --json
+openspec instructions impact --change refine-inspiration-import --json
 openspec status --change refine-inspiration-import
 ```
 
@@ -133,7 +161,21 @@ git switch -c docs/inspiration-import
 
 ### 看 CLI 给的写作模板
 
-把 `proposal` 换成 `design`、`specs` 或 `tasks`，就能查看相应模板和依赖。写一个新变更时，先写提案，接着写设计和规格，最后拆任务。已有变更直接按本轮范围修订相关文档。 [OpenSpec 官方说明](https://github.com/Fission-AI/OpenSpec)
+新变更在[项目配置](../openspec/config.yaml)中选择 [tonggan 工作流](../openspec/schemas/tonggan/schema.yaml)。先看 `status`，再按可写的产物编号读 `instructions`。第 2 节示例从 `impact` 开始。模板里有写作提示，复制时删掉提示和无关小节。
+
+| 产物编号 | 写完应能回答的问题 |
+| --- | --- |
+| [impact](../openspec/schemas/tonggan/templates/impact.md) | 原来谁用这份数据，改了会影响哪些入口，哪些工作可并行？ |
+| [proposal](../openspec/schemas/tonggan/templates/proposal.md) | 孩子最终能做什么，保留哪些体验，本轮交付到哪里？ |
+| [design](../openspec/schemas/tonggan/templates/design.md) | 谁负责确认事实，方案有何取舍，哪些方向已经决定？ |
+| [detailed-design](../openspec/schemas/tonggan/templates/detailed-design.md) | 入口和状态如何衔接，掉线、重试、纠正、撤权后谁继续处理？ |
+| [specs](../openspec/schemas/tonggan/templates/spec.md) | 每个能力有哪些可验证行为和具体场景？ |
+| [tasks](../openspec/schemas/tonggan/templates/tasks.md) | 哪组先交付，谁负责接入，哪些证据表示完成，如何回退？ |
+| [review](../openspec/schemas/tonggan/templates/review.md) | 谁独立审过哪个版本，发现了什么，哪里仍缺依据？ |
+
+详细设计和分能力规格都依赖概要设计，两者对齐后再拆任务。若 CLI 显示 `blocked` 并建议使用其他 Skill，先让 `$tonggan-propose` 根据缺件清单接着写，不用另装全局 Skill。普通变更集中说明方案和待定项。跨模块公共方向尚未确定时，先用概要设计和用户对齐，再展开细节。已经确认的决定直接引用。
+
+下面是旧变更的四类材料示例，续写时仍按原流程操作。 [OpenSpec 官方说明](https://github.com/Fission-AI/OpenSpec)
 
 ```text
 openspec instructions proposal --change add-cross-media-creation-prototype --json
@@ -168,7 +210,9 @@ openspec instructions tasks --change add-cross-media-creation-prototype --json
 先运行严格校验。使用本项目现有变更时可原样运行下面的命令。使用其他变更时把命令中的名称换成实际名称。期望看到 `is valid`。还要读一遍实际内容，确认产品范围、体验细节、规格场景和任务能对应起来。
 
 ```text
+openspec schema validate tonggan
 openspec validate add-cross-media-creation-prototype --type change --strict --no-interactive
+openspec validate --all --strict --no-interactive
 git diff --check
 git status --short
 ```

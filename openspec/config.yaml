@@ -1,0 +1,8 @@
+# 新建通感变更的默认流程。已有变更由各自的 .openspec.yaml 指定流程。
+schema: tonggan
+context: |
+  通感让孩子把音乐、文字和画面灵感带回创作。先读 AGENTS.md 和 docs/writing-workflow.md。
+  查阅 docs/inspiration-library-mvp.md 和相关变更，沿导入、存储、特征与标签生产、召回追查真实使用。
+  从孩子能做的事写起，记录中断后如何继续、来源及权限、谁实际使用了结果。
+  提案、只读审阅、分组开发、归档分别见 .agents/skills 下的 tonggan-propose、tonggan-review、tonggan-apply、tonggan-archive。
+  用中文协作。区分自动测试、真机验证与孩子试玩。不能凭任务数推断已经交付。

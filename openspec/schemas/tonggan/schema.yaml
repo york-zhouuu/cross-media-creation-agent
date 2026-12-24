@@ -1,0 +1,69 @@
+name: tonggan
+version: 1
+description: 通感的 Demo 设计、模块交接、分组实施和独立审阅
+artifacts:
+  - id: impact
+    generates: impact.md
+    description: 既有承诺、依赖与协作范围
+    template: impact.md
+    requires: []
+    instruction: |
+      查现有条款、在途变更和代码，从孩子看到的结果追到真实入口、写入与首次消费。
+      说明证据、尚未查明之处、兼容边界、重合文件和可并行范围。
+  - id: proposal
+    generates: proposal.md
+    description: 孩子的目标、产品变化、能力清单和交付边界
+    template: proposal.md
+    requires: [impact]
+    instruction: |
+      描述完整 Demo 的起点与终点，列出要改变、要保留和暂不涉及的行为。
+      修复要引用原承诺和偏离位置。新能力和修改的能力逐项关联到负责模块与规格。
+  - id: design
+    generates: design.md
+    description: 概要设计、方案比较和用户决定
+    template: design.md
+    requires: [impact, proposal]
+    instruction: |
+      画清操作、数据流、决定权和反馈路径。对比可行方案并推荐。
+      涉及多模块共同变更的授权、存储或职责且有尚未决定的产品取舍时，
+      先说明影响并和用户对齐方向。沿用已确认决定。
+  - id: detailed-design
+    generates: detailed-design.md
+    description: 模块接口、时序、失败恢复、版本与迁移
+    template: detailed-design.md
+    requires: [impact, proposal, design]
+    instruction: |
+      逐次交接列出谁提供、谁读取、何时才可用、失败如何反馈及恢复。
+      说明改动如何处理旧收藏、迟到结果和撤权。列出实现所需附件的仓库相对路径。
+  - id: specs
+    generates: "specs/**/spec.md"
+    description: 分能力的可验收条款和场景
+    template: spec.md
+    requires: [proposal, design]
+    instruction: |
+      各能力增量写入 specs/<capability>/spec.md。对照 openspec/specs 中的正式条款，
+      沿用的能力在影响分析里引用。逐项核对需求、场景和失败恢复，不能用单个文件代替全部覆盖。
+      遵循 OpenSpec 的增量格式与 SHALL 或 MUST 约定。修改时保留原条款的全部有效场景。
+  - id: tasks
+    generates: tasks.md
+    description: 以可演示结果分组的任务和验收依据
+    template: tasks.md
+    requires: [impact, proposal, design, detailed-design, specs]
+    instruction: |
+      对照详细设计与全部规格，按依赖分组，标出重要组、负责方、前置条件、验收和回退点。
+      任务顶格写为 - [ ] N.M，逐项能判断完成。提供与接入分别核对。未承诺的下游另列。
+  - id: review
+    generates: review.md
+    description: 独立设计、重要组和整体交付的审阅证据及处置
+    template: review.md
+    requires: [impact, proposal, design, detailed-design, specs, tasks]
+    instruction: |
+      按 .agents/skills/tonggan-review/SKILL.md 组织只读审阅。由主笔记录所读版本、
+      证据与未覆盖项。没有独立意见时标待审并写原因。后两阶段在开发后据实追加。
+apply:
+  requires: [impact, proposal, design, detailed-design, specs, tasks, review]
+  tracks: tasks.md
+  instruction: |
+    依照 .agents/skills/tonggan-apply/SKILL.md 阅读全部 contextFiles 与附件，
+    核对用户委托、设计决定、审阅范围及未解决的问题。按交付组实施，执行相关测试与严格校验。
+    重要组和整体交付分别审阅。职责或接口改变时先更新受影响的设计和规格。

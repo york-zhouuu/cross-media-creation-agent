@@ -1,0 +1,4 @@
+interface:
+  display_name: "通感 · 独立审阅"
+  short_description: "只读审阅通感提案、开发分组或整体交付，核对依据并定位遗漏"
+  default_prompt: "请用 $tonggan-review 只读审阅这次变更，列出可能影响孩子实际使用的问题和证据。"

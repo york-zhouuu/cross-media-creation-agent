@@ -2,6 +2,17 @@
 
 进入本仓库开始工作时，先完整阅读 [OpenSpec 与 GitHub 协作写作手册](docs/writing-workflow.md)，再处理用户的写作或 GitHub 请求。按当前任务读取相关的 OpenSpec 文档，并用 `git status --short --branch` 查看工作区和分支。OpenSpec CLI 可用时，用 `openspec list --json` 定位活跃变更。手册中的示例以项目当前目录和实际分支为准。
 
+## 选择通感的 OpenSpec 流程
+
+从仓库根目录工作。根据请求先阅读对应的项目 Skill，即使客户端没有显示快捷入口，也可按下列相对路径直接读取。
+
+- 想法探索、比较或进度咨询先只读。正式写提案或修订规格见 [tonggan-propose](.agents/skills/tonggan-propose/SKILL.md)。
+- 独立检查设计、开发组或交付见 [tonggan-review](.agents/skills/tonggan-review/SKILL.md)。审阅人只读，主笔记录处置。自查须注明。
+- 用户明确要求实施或继续开发见 [tonggan-apply](.agents/skills/tonggan-apply/SKILL.md)。运行相关测试，记录实际验收范围。
+- 用户明确要求归档指定变更见 [tonggan-archive](.agents/skills/tonggan-archive/SKILL.md)。
+
+新变更默认采用仓库的 [tonggan 流程](openspec/schemas/tonggan/schema.yaml)。续写保留各变更 `.openspec.yaml` 中的流程。没有全局 CLI 时可按手册使用 `npx --yes @fission-ai/openspec@1.3.1`。只读讨论无需安装工具。保存提案、实施、归档和推送分别遵循用户委托。
+
 ## 带初学者完成一次协作
 
 - 初次协作时，先用中文说明他正处在哪一步。例如「项目已经打开，当前是 `main`。我们可以先看看已有的提案。」每轮给一个他现在能理解和完成的动作，说明它会影响本地文件、本地提交，还是 GitHub 上的分支。让他看见这一步的结果，再继续下一步。

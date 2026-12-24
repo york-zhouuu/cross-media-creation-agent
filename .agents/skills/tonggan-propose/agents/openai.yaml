@@ -1,0 +1,4 @@
+interface:
+  display_name: "通感 · 写提案"
+  short_description: "从孩子的实际体验分析影响，编写通感规格、详细设计和交付任务"
+  default_prompt: "请用 $tonggan-propose 为通感整理这个需求的提案，先检查已有变更，写完给我看。"

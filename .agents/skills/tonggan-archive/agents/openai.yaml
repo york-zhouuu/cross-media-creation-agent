@@ -1,0 +1,4 @@
+interface:
+  display_name: "通感 · 归档"
+  short_description: "核对通感变更的验收和审阅结论，将有效增量合并到正式规格并归档"
+  default_prompt: "请用 $tonggan-archive 核实这个已交付变更的规格和审阅记录，并归档指定变更。"

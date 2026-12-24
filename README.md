@@ -6,6 +6,12 @@
 
 [查看 P0 结果与导出图](openspec/changes/verify-ardot-star-rhythm/result.md) · [试听两段鼓点](openspec/changes/verify-ardot-star-rhythm/evidence/listen.html) · 架构图保留联调前的设计快照。
 
+## 和 Agent 一起写提案
+
+用 Codex 打开仓库根目录，在新会话中说 **“请先读协作手册，带我看现有变更。我想讨论怎样找回一张照片，先别改文件。”** 决定写入时说 **“请用 `$tonggan-propose` 把刚才确认的方案写进合适的变更。”**
+
+[协作手册](docs/writing-workflow.md#通感项目里的四个入口)介绍了提案、审阅、实施和归档。四个 Skill、[工作流](openspec/schemas/tonggan/schema.yaml)及七类模板随 Git 一起交付，无需复制个人配置。旧变更仍按各自的流程续写。
+
 ## 项目推进顺序
 
 按 [P0–P5 路线图](docs/inspiration-library-mvp.md#项目推进顺序) 依次推进。P0 和 [P1.1 统一记录](openspec/changes/add-inspiration-records-and-sound-capture/p1-1-result.md)已验证。[P1.2 第一批](openspec/changes/connect-codex-sound-picker/result.md)已跑通从操作页收藏、重开 Codex 后回听和查原话。[P1.2 第二批至 P1.4](docs/p1-collection-results.md)已完成本机联合测试。[P1.5 手机采集与电脑接收](openspec/changes/pair-mobile-capture-relay/result.md)已通过本机隔离联调，未发布到公网，实体设备与跨网使用仍待验收。
