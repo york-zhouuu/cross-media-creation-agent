@@ -21,7 +21,7 @@
 | P0 | 验证 Codex 与 Ardot 的创作能力 |
 | P1 | [灵感库基础能力 · 素材导入与存储](docs/p1-inspiration-capture.md) |
 | P2 | [特质生产 · 理解孩子收藏的内容](openspec/changes/produce-inspiration-traits/proposal.md) |
-| P3 | 灵感发现 · 检索、关联、随机探索 |
+| P3 | [灵感发现 · 检索、关联、随机探索](openspec/changes/discover-and-recall-inspirations/proposal.md)（设计已定稿，待实施） |
 | P4 | 创意消费 · 交叉联想与跨媒介转换 |
 | P5 | 作品关联 · 记录、回查与再次创作 |
 

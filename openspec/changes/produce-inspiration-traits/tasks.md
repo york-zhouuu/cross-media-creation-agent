@@ -84,4 +84,4 @@
 
 ## 后续接入
 
-P3 读取当前命中、有效证据和可用目标。P4 消费观察与预览参数，P5 单独记录已核实作品。embedding 可选，当前无向量索引依赖。
+[P3 发现与召回](../discover-and-recall-inspirations/detailed-design.md)读取当前命中、有效证据和可用目标。P4 消费观察与预览参数，P5 单独记录已核实作品。embedding 可选，当前无向量索引依赖。
