@@ -16,7 +16,7 @@
 | P1 | 灵感库基础能力 · 素材导入与存储 | 孩子能否随手留住在意的内容，之后仍能打开当时选的部分和自己的感受？ | [P1.1 至 P1.4 已完成本机联合测试](p1-collection-results.md)，[P1.5 手机与电脑接收](../openspec/changes/pair-mobile-capture-relay/result.md)本机联调通过，待真机跨网验收 |
 | P2 | 特质生产 · 理解孩子收藏的内容 | 能否解释特质从哪里来，换搭配后哪些仍然成立？ | [28 个场景本机验收通过](../openspec/changes/produce-inspiration-traits/result.md)，待真实模型效果和儿童试玩 |
 | P3 | 灵感发现 · 检索、关联、随机探索 | 有印象时能否找回，没主题时能否遇见值得尝试的搭配？ | [三条路径已通过本机联调](../openspec/changes/discover-and-recall-inspirations/result.md)，待真机及儿童试玩 · [试用步骤](p3-discovery.md) |
-| P4 | 创意消费 · 交叉联想与跨媒介转换 | 孩子能否把发现用进 Ardot 作品，还能按自己的想法改？ | 后续 |
+| P4 | 创意消费 · 交叉联想与跨媒介转换 | 孩子能否把发现用进 Ardot 作品，还能按自己的想法改？ | [设计已定稿，待开发](../openspec/changes/apply-inspirations-to-ardot/proposal.md) · [逐项验收设计](../openspec/changes/apply-inspirations-to-ardot/acceptance.md) |
 | P5 | 作品关联 · 记录、回查与再次创作 | 能否从作品回到原片段，从片段找到旧作品，再发起一次创作？ | 后续 |
 
 P0 验证的是 Codex 与 Ardot 的技术可行性。后面阶段已有部分本地实验，仍需按各自目标验收。P1 已确定手机优先收集、电脑整理与创作。首版以 Codex 插件为入口，按需打开操作页，不建设独立首页。
@@ -87,7 +87,7 @@ python3 -m unittest discover -s tests -p 'test_rhythm.py'
 
 1. 按[腾讯官方插件说明](https://github.com/tencentdesign/ardot-plugins)安装、完成 OAuth 并开启新会话。仓库内的创意 Skill 与腾讯官方插件作用不同。前者说明如何协作，后者连接设计工具。
 2. 用有编辑权限的测试文件，手动画一颗星，放在不受自动布局限制的空白处。记录文件链接和星形的节点链接。
-3. 给 Codex 文件或节点链接，只要求读回文件、选区、节点名和尺寸。工具以会话实际提供为准。可核对 [Ardot MCP 的公开能力](https://docs.ardot.tencent.com/ardot-mcp/features.html)，包括 `fetch_file_info`、`fetch_editor_state`、`batch_read`、`batch_edit`。
+3. 给 Codex 文件或节点链接，只要求读回文件、选区、节点名和尺寸。工具以会话实际提供为准。可核对 [Ardot MCP 的公开能力](https://docs.ardot.tencent.com/ardot-mcp/features.html)，先在 `batch_read` 中探测 `FetchFileInfo`、`FetchEditorState` 和节点读取。明确区分实时选区与按链接定位，此步不用 `batch_edit`。
 4. 读不到实时选择时，尝试已给出的节点链接。仍无法确认时停在预览。没有写权限时不试写其他文件。云端及本地连接差异见[官方配置说明](https://docs.ardot.tencent.com/ardot-mcp/ide-integration.html)。
 
 ## M2　再尝试一组可编辑副本

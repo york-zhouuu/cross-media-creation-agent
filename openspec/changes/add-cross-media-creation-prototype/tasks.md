@@ -60,6 +60,8 @@
 
 ## 跨组核对
 
+[P4 开发分工](../apply-inspirations-to-ardot/tasks.md)用 C1–C3 接 A2 选材、试排与任务重开，C4–C5 接 A3 定位、应用及核实，C6 向 A4 交本次操作证据。回执的作品关系登记与双向查询留给 P5。此处按后续实际联调结果验收。
+
 | 承诺 | 用途 | 提供任务与证据 | 使用任务与证据 | 尚需核对 |
 | --- | --- | --- | --- | --- |
 | 七种入口与版本 | A1 | 4.4、[R1–R4](../add-inspiration-records-and-sound-capture/tasks.md) | 4.5、5.1、[M3](../pair-mobile-capture-relay/tasks.md) | 4.1、4.2 真实设备及创作交接 |
