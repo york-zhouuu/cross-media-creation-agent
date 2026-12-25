@@ -2,7 +2,7 @@ const $ = id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 export const seconds = ms=>(ms/1000).toFixed(3).replace(/0$/,'');
 
-export function waveform(message,validity){
+export function waveform(message,validity,checkPlay){
   let left,right,duration,drag,loop=false,player,context,buf,frame,editable,locked=false;
   const percent=t=>100*t/duration+'%';
   function stop(){
@@ -44,8 +44,16 @@ export function waveform(message,validity){
     buf=await context.decodeAudioData(data);
     duration=p.duration_ms;
     editable=allow;
+    // A discovery clip must revalidate every replay. Native looping bypasses the host.
+    $('loop').hidden=$('loop').disabled=p.origin_ms!=null;
+    if(p.origin_ms!=null){
+      loop=false;
+      $('loop').setAttribute('aria-pressed','false');
+    }
     $('title').textContent=p.title;
-    $('duration').textContent='全长 '+seconds(duration)+' 秒';
+    $('duration').textContent=p.origin_ms!=null
+      ? '原声 '+seconds(p.origin_ms)+' – '+seconds(p.origin_ms+duration)+' 秒'
+      : '全长 '+seconds(duration)+' 秒';
     $('start').max=$('end').max=duration/1000;
     const peaks=new Float32Array(240);
     for(let channel=0;channel<buf.numberOfChannels;channel++){
@@ -109,6 +117,7 @@ export function waveform(message,validity){
   $('wave').onpointerup=$('wave').onpointercancel=$('wave').onlostpointercapture=()=>drag=null;
   $('full').onclick=()=>set(0,duration);
   $('loop').onclick=()=>{
+    if($('loop').disabled)return;
     loop=!loop;$('loop').setAttribute('aria-pressed',String(loop));
     if(player){stop();$('play').click()}
   };
@@ -116,6 +125,7 @@ export function waveform(message,validity){
     if(player)return stop();
     try{
       await context.resume();
+      if(checkPlay && !(await checkPlay()))return;
       if(player||$('play').disabled)return;
       const node=context.createBufferSource();
       node.buffer=buf;node.connect(context.destination);
@@ -133,5 +143,5 @@ export function waveform(message,validity){
       tick();
     }catch{stop();message('无法试听，请检查声音权限。',true)}
   };
-  return {load,stop,lock,full:()=>set(0,duration),range:()=>({start_ms:left,end_ms:right}),destroy:()=>{stop();context?.close()}};
+  return {load,stop,lock,full:()=>set(0,duration),range:()=>({start_ms:left,end_ms:right}),destroy:()=>{stop();buf=null;context?.close();context=null}};
 }

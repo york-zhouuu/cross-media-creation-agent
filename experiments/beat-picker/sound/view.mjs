@@ -4,7 +4,7 @@ import {recorder,localAudio} from './recorder.mjs';
 
 const $=id=>document.getElementById(id);
 const app=new App({name:'tonggan-sound',version:'1.0.0'},{});
-let page, busy=false, valid=false, recording=false;
+let page, busy=false, valid=false, recording=false, disposed=false;
 const fields=()=>({request_id:page.request_id,selection_id:page.selection_id});
 const title={collect:'留下哪一段？',create:'选一段试试看',record:'录下身边的声音',comment:'给这段声音补一句',listen:'听听当时的声音'};
 function message(text,error=false){
@@ -16,7 +16,28 @@ async function call(name,args){
   if(r.isError)throw Error(r.content[0]?.text||'没有保存，请重试');
   return r;
 }
-const wave=waveform(message,ok=>{valid=ok;controls()});
+function clearPreview(){
+  wave.destroy();
+  $('sound').hidden=true;
+  $('title').textContent='';
+  $('duration').textContent='';
+  $('peaks').replaceChildren();
+  $('scale').replaceChildren();
+  $('start').value=$('end').value=$('length').textContent='';
+  valid=false;
+}
+const wave=waveform(message,ok=>{valid=ok;controls()},async()=>{
+  if(page.origin_ms==null)return true;
+  const request=page.request_id;
+  try{
+    await call('read_sound_result',fields());
+    return page.request_id===request && page.state==='pending';
+  }catch{
+    clearPreview();
+    message('这次选择已失效，请重新打开。',true);
+    return false;
+  }
+});
 function controls(){
   if(!page)return;
   const ready=page.state==='pending', canPick=['collect','create','record'].includes(page.intent);
@@ -58,7 +79,9 @@ async function display(info,buffer){
       const r=await call('sound_audio',{...fields(),source:page.source});
       buffer=Uint8Array.from(atob(r._meta.audio),c=>c.charCodeAt(0)).buffer;
     }
+    if(disposed)return;
     await wave.load(buffer,page,!['listen','comment'].includes(page.intent));
+    if(disposed){clearPreview();return}
   }
   message({create:'“用这一段”只用于这次创作。',comment:'说一句或写一句，都会留在上面这段声音下。',
     record:'点开始录音后才会申请麦克风。停止后可以先回听。',
@@ -118,6 +141,7 @@ $('again').onclick=()=>guarded(async()=>{
 });
 $('cancel').onclick=()=>guarded(async()=>{
   mic.reset();wave.stop();
+  if(page.origin_ms!=null)clearPreview();
   page=(await call('close_sound',{...fields(),cancel:true})).structuredContent;
   $('sound').hidden=true;message('已结束，本次没有新增收藏。');
 });
@@ -139,7 +163,10 @@ const mic=recorder({
     mic.reset();
   })
 });
-function shutdown(){mic.reset();wave.destroy()}
+function shutdown(){
+  disposed=true;mic.reset();
+  if(page?.origin_ms!=null)clearPreview();else wave.destroy();
+}
 window.addEventListener('pagehide',shutdown);
 app.onteardown=async()=>{shutdown();return {}};
 app.ontoolresult=r=>{

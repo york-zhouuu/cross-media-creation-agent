@@ -48,6 +48,11 @@ const mic=recorder({message:tell,stop:()=>editor?.stop?.(),accept:()=>{},
   onRecording:v=>{active=v;controls();editor?.recording?.(v)}
 });
 function cleanup(){
+  if(page?.discovery){
+    page.discovery=null;
+    $('history').replaceChildren();
+    $('heading').textContent='已结束回看';
+  }
   mic.reset();editor?.destroy?.();
   for(const url of urls.splice(0))URL.revokeObjectURL(url);
 }
@@ -143,10 +148,71 @@ async function history(){
     }
   }
 }
+async function showSelection(item){
+  const panel=$('history');
+  panel.hidden=false;
+  $('save').hidden=true;
+  $('cancel').textContent='结束回看';
+  $('heading').textContent='正在回看…';
+  const pos=item.position;
+  let data;
+  try{
+    if(item.mode==='image')data=await file(item.asset);
+    if(item.mode==='pdf')data=await call('page',{page:pos.page??1});
+  }catch{
+    if(page.discovery!==item)return;
+    cleanup();
+    tell('这次选择已失效，请重新打开。',true);
+    return;
+  }
+  // Closing or tearing down the page discards any late file or PDF reply.
+  if(page.discovery!==item)return;
+  $('heading').textContent=item.title||'当时留下的内容';
+  const line=(text,tag='p')=>{
+    const el=document.createElement(tag);
+    el.textContent=text;
+    panel.append(el);
+    return el;
+  };
+  line([item.historical?'历史版本':'',item.location,item.captured_at].filter(Boolean).join(' · '),'small');
+  if(item.mode==='image'){
+    const wrap=line('','div');
+    wrap.style.cssText='position:relative;display:table;margin:14px auto;max-width:100%';
+    const img=document.createElement('img');
+    img.alt=item.title||'原图';
+    img.style.cssText='max-width:100%;max-height:56vh;display:block;border-radius:10px';
+    img.src=objectURL(data);
+    wrap.append(img);
+    if(pos.region){
+      const {x,y,w,h}=pos.region;
+      const box=document.createElement('div');
+      box.className='box selected';
+      Object.assign(box.style,{position:'absolute',left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
+      wrap.append(box);
+    }
+  }
+  if(item.mode==='pdf'){
+    const page=pos.page??1;
+    line('第 '+page+' 页'+(pos.manual?' · 手录':''));
+    const {png}=data;
+    const img=line('','img');
+    img.alt='第 '+page+' 页';img.style.maxWidth='100%';
+    img.src='data:image/png;base64,'+png;
+  }
+  if(item.text)line(item.text,'blockquote');
+  if(item.url)link(item.url,'查看原出处'+(pos.at_ms!=null?' · '+pos.at_ms/1000+' 秒':''),panel);
+  for(const n of item.notes){
+    if(n.text)line(n.text,'blockquote');
+    if(n.transcript)line((n.transcript.producer==='child'?'本人纠正':'电脑转写')+' · '+n.transcript.text);
+    if(n.shutter_ms!=null)line('快门在录音第 '+n.shutter_ms/1000+' 秒','small');
+  }
+  tell(item.notes.some(n=>!n.text)?'可以说“听当时的原声”。':'');
+}
 app.ontoolresult=safe(async r=>{
   if(page)return;
   page=r.structuredContent;
   $('library').textContent=page.library?'灵感库 · '+page.library:'';
+  if(page.discovery)return showSelection(page.discovery);
   if(page.record)await history();
   $('form').hidden=false;tell('');
   editor=await modes[page.mode]({$,page,tell,safe,call,submit,link,file,encode,objectURL,mic});

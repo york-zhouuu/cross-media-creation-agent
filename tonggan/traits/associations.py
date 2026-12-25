@@ -61,6 +61,8 @@ def combine(session, targets, style="together", intent="", previous=None, locked
         raise ValueError("请指定上次的搭配")
     if previous:
         old = session._ticket("mix", previous)
+        if "guard" in session.pending[previous]:
+            raise ValueError("请在发现页更换搭档并重新选择")
         if not all(item in targets and item in old["targets"] for item in locked):
             raise ValueError("锁定的素材或版本已变化")
     if suggestion is not None and style != "imagine":
@@ -101,6 +103,9 @@ def retain(session, mix_id, operation, confirmed, text=None):
         raise ValueError("请先明确是否要收下这条联想")
     mix = session._ticket("mix", mix_id)
     lib = session.lib
+    guard = session.pending[mix_id].get('guard')
+    if guard:
+        guard()
     targets = mix["targets"]
     for target in targets:
         inputs(lib, target, current=False)
@@ -110,6 +115,8 @@ def retain(session, mix_id, operation, confirmed, text=None):
     rewritten = text is not None and (not hint or text.strip() != hint.strip())
 
     def write(at):
+        if guard:
+            guard()
         for target in targets:
             inputs(lib, target)
         deps = []

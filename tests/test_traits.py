@@ -23,7 +23,7 @@ A, B = [(ROOT / f"examples/star-rhythm/beat-{i}.wav").read_bytes() for i in ("a"
 BOX = dict(x=0.1, y=0.25, w=0.1, h=0.5)
 
 
-def fixture_png():
+def fixture_png(*, reverse=False, marker=None):
     """100 x 40, each row has three bright regions at unequal intervals."""
 
     def chunk(name, data):
@@ -31,11 +31,12 @@ def fixture_png():
 
     pixels = b"".join(
         b"\xff\xff\x00" if 10 <= x < 20 or 60 <= x < 70 or 85 <= x < 95 else b"\x00\x00\xff"
-        for x in range(100)
+        for x in (reversed(range(100)) if reverse else range(100))
     )
     return (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", struct.pack(">IIBBBBB", 100, 40, 8, 2, 0, 0, 0))
+        + (chunk(b"tEXt", b"fixture\0" + str(marker).encode()) if marker is not None else b"")
         + chunk(b"IDAT", zlib.compress((b"\0" + pixels) * 40))
         + chunk(b"IEND", b"")
     )

@@ -79,19 +79,24 @@ class SoundSession:
         inspect(data)
         return data, original, focus
 
-    def open(self, intent="collect", target=None):
+    def open(self, intent="collect", target=None, discovery_id=None, slot=0, note=None):
         self.expire()
         check(intent in ("collect", "create", "record", "comment", "listen"), "请选择声音操作")
         check(intent != "record" or target is None, "录新声音无需指定旧素材")
         if intent == "comment":
             check(isinstance(target, dict), "请先选定要补充的整首或片段")
         if intent == "listen":
-            check(target is not None, "请指定要回听的原声或片段")
+            check(target is not None or discovery_id, "请指定要回听的原声或片段")
         check(len(self.pending) < 64, "请结束已打开的操作再试")
         info = dict(request_id=token(), selection_id=token(), intent=intent, state="pending",
                     library=self.lib.root.name)
         state = dict(info=info, deadline=monotonic() + TTL, data=None, checks=[])
-        if target is not None:
+        if discovery_id:
+            check(intent == "listen" and target is None, "发现凭据仅用于回听本次选择")
+            selection = self.discovery.ticket(discovery_id)
+            info.update(selection.audio(slot, note))
+            state["discovery"] = discovery_id, slot, note
+        elif target is not None:
             data, original, focus = self._load(target)
             state["data"] = data
             info.update(source=ref(original), title=original.get("title") or "声音记录",
@@ -121,16 +126,26 @@ class SoundSession:
 
     def audio(self, request_id, selection_id, source):
         state = self._lookup(request_id, selection_id)
+        if "discovery" in state:
+            check(source == state["info"]["source"] and state["info"]["state"] == "pending", "请重新选择")
+            ticket, slot, note = state["discovery"]
+            return self.discovery.ticket(ticket).read_sound(slot, note)
         check(state["data"] and source == state["info"]["source"], "音频与本次来源不符")
         return {"audio": b64encode(state["data"]).decode()}
 
     def result(self, request_id, selection_id=None):
         state = self._lookup(request_id, selection_id)
+        if "discovery" in state:
+            ticket, slot, note = state["discovery"]
+            self.discovery.ticket(ticket).audio(slot, note)
         return dict(state["info"])
 
     def close(self, request_id, selection_id, cancel=False):
         state = self._lookup(request_id, selection_id)
         info = state["info"]
+        if cancel and "discovery" in state:
+            del self.pending[request_id]
+            return dict(request_id=request_id,state="cancelled",intent="listen")
         if cancel:
             check(info["state"] in ("pending", "cancelled"), "已确认的内容不能按取消处理")
             state["data"] = None
@@ -232,7 +247,10 @@ def serve():
         from .traits.session import TraitSession
         traits = TraitSession(library, sound=session)
         capture = Capture(library)
-        routes = {**traits.routes(), "recent_mobile": capture.recent_mobile,
+        from .discovery.session import Discovery
+        discovery = Discovery(library, traits)
+        session.discovery = capture.discovery = discovery
+        routes = {**discovery.routes(), **traits.routes(), "recent_mobile": capture.recent_mobile,
                   "open_capture": capture.open, "capture_action": capture.action,
                   "search_capture": capture.search, "remember_text": capture.remember_text,
                   "open_sound": session.open, "stage_sound": session.stage,
@@ -242,6 +260,7 @@ def serve():
                   "expire": session.expire}
         for line in sys.stdin:
             try:
+                discovery.expire()
                 capture.expire()
                 traits.expire()
                 call = json.loads(line)

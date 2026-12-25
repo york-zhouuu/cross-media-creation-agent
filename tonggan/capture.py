@@ -231,11 +231,18 @@ class Capture:
         return dict(state="ready", text=root["label"], producer=root["producer"],
                     trait=ref(root), labels=labels)
 
-    def open(self, mode, target=None):
+    def open(self, mode, target=None, discovery_id=None, slot=0):
         self.expire()
         require(mode in MODES and len(self.pages)<100, "请核对入口或关闭已打开的页面")
         request_id = secrets.token_hex(16)
         state = dict(mode=mode, request_id=request_id, target=target, library=self.lib.root.name)
+        if discovery_id:
+            require(target is None, "请只传本次选择")
+            opened = self.discovery.ticket(discovery_id).page(slot)
+            require(opened["mode"] == mode, "记录和入口不匹配")
+            self.pages[request_id] = dict(mode=mode, target=opened["target"], expires=monotonic()+1800,
+                                          discovery=(discovery_id, slot))
+            return dict(state, discovery=opened)
         if target:
             row, = self.lib.read("record", **target)
             asset = row.get("original", row)
@@ -282,6 +289,12 @@ class Capture:
         state = self.pages.get(request_id)
         require(state, "请求已过期或不属于当前会话")
         p = payload or {}
+        if "discovery" in state:
+            if action == "cancel":
+                del self.pages[request_id]
+                return dict(state="cancelled")
+            ticket, slot = state["discovery"]
+            return self.discovery.ticket(ticket).file(slot, action, p)
         mode, target = state["mode"], state["target"]
         if action == "result":
             return state.get("result", {"state":"pending"})

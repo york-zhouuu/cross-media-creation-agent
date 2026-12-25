@@ -15,7 +15,7 @@ const hostJS=readFileSync(new URL('../dist/sound-host.js',import.meta.url));
 const built=readFileSync(new URL('../dist/sound.html',import.meta.url),'utf8');
 const allowed=new Set(['stage_sound','sound_audio','confirm_sound','read_sound_result','close_sound','open_sound']);
 
-export async function preview({root,file,intent='collect',target,port=0,mode}){
+export async function preview({root,file,intent='collect',target,port=0,mode,selectDiscovery}){
   const nonce=randomBytes(24).toString('hex');
   const views=new Map();
   const address=()=> '127.0.0.1:'+server.address().port;
@@ -67,7 +67,8 @@ export async function preview({root,file,intent='collect',target,port=0,mode}){
             view.client.close();requests.clear();
             view.client=await connectSound(root);
           }
-          const result=await view.client.call('open_capture',{mode,target:focus});
+          const input=selectDiscovery?{mode,...await selectDiscovery(view.client)}:{mode,target:focus};
+          const result=await view.client.call('open_capture',input);
           if(!result.isError)requests.add(result.structuredContent.request_id);
           return finish(200,JSON.stringify({html:await view.client.widget(mode),result}));
         }
@@ -81,7 +82,7 @@ export async function preview({root,file,intent='collect',target,port=0,mode}){
         return result;
       }
       if(req.url==='/open'||req.url==='/restart'){
-        let args={intent,target};
+        let args=selectDiscovery?{intent,...await selectDiscovery(view.client)}:{intent,target};
         if(req.url==='/restart'){
           const ticket=JSON.parse(raw);
           if(!requests.has(ticket.request_id))return finish(403);

@@ -2,7 +2,7 @@
 
 [用户旅程](design.md) · [影响分析](impact.md) · [验收清单与样本](acceptance.md) · [交付分组](tasks.md)
 
-以下是 P3 的开发依据，接口尚未实现。当前可运行的工具以 [MCP 注册表](../../../experiments/beat-picker/sound/server.mjs)为准。例子中的短 ID 代表夹具，正式调用保留原 ID 和版本。
+以下是 P3 的开发依据。已实现的[工具参数](../../../experiments/beat-picker/sound/discovery.mjs)、[取用方式](../../../docs/p3-discovery.md)和[实测结果](result.md)可交叉核对。例子中的短 ID 代表夹具，正式调用保留原 ID 和版本。
 
 ## D0 从同一库构造有权限的候选
 
@@ -19,7 +19,7 @@
 | 记录 | 命中落点与分组 | 首次取用 |
 | --- | --- | --- |
 | 图、声音、摘录 | `target` 是整体或范围的 `{id,version}`。`asset` 是固定原件。展示按原件 ID 和版本分组，多个框、重叠区间或页码保留不同子项 | 图片传归一化矩形，声音传原声半开毫秒区间，PDF 传页码和摘录或手录标记，文字传原文中的定位。只开请求的范围 |
-| 点评、口述、反馈 | 默认落回 `sources` 指向的准确目标，`matched` 保留表达。关联多处时逐个校验。明确“我说过的话”或独立表达查询可用表达本身 | 本人文字显示作者，机器转写显示来源。回听走已关联口述，不能拿快门位置当选段起点 |
+| 点评、口述、反馈 | 默认落回 `sources` 指向的准确目标，`reasons[].source` 保留命中的表达引用。关联多处时逐个校验。明确“我说过的话”或独立表达查询可用表达本身 | 本人文字显示作者，机器转写显示来源。回听走已关联口述，不能拿快门位置当选段起点 |
 | 已保存的联想 | `association` 作为独立目标，保留表达自身版本及父来源，不把同一句重复投给所有原件 | 打开原话，可转 D2 查看来源。未收藏的提议没有长期引用 |
 | QQ 音乐 | 外部出处、可选时间点和自身点评。后补音频必须有核实过的 `alignment` 才能沿关系转到本地目标 | 外链只承诺查看出处，不能播或算节奏。已对齐本地单点可定位回听，仍须另选区间才可测节奏 |
 | 自写、公众号、PDF | 自写可为 `medium=text` 资产。摘录只用所选范围。仅收公众号摘录时，正文、正文特质和未选段预览默认排除 | 只有明确要求查公众号全文才在当次检索打开 `include_full_text`，换意图、退出、随机或关联均恢复默认。PDF 无文字层仅用手录或已读摘录 |
@@ -69,7 +69,7 @@
   "match": "full",
   "reasons": [
     {"kind":"title","quote":"窗户","source":{"id":"W","version":1}},
-    {"kind":"derived","term":"移动感","quote":"往后跑","input":"transcript",
+    {"kind":"trait","term":"移动感","quote":"往后跑","input":"transcript",
      "source":{"id":"W-voice","version":1},"trait":{"id":"W-motion","version":1},
      "derived_from":[{"id":"W-asr","version":1}]}
   ]
@@ -180,7 +180,7 @@
 
 | 孩子决定 | 经核实交给谁 | 第一次消费与失败处理 |
 | --- | --- | --- |
-| “打开这张 / 听这一段” | `open_capture(mode,target)` 或 `open_sound(intent=listen,target)`。独立文字表达用 `read_library(record)`，口述回听限定原目标 | 对回原范围、时间、原文和作者。目标缺失停止，不改用另一次选择 |
+| “打开这张 / 听这一段” | `open_capture(mode,discovery_id,slot)` 或 `open_sound(intent=listen,discovery_id,slot)`。独立文字表达用 `consume(read)`，口述回听限定原目标 | 对回原范围、时间、原文和作者。目标缺失停止，不改用另一次选择 |
 | “为什么 / 听错了” | `read_traits` 和 `trace_trait` 查依据，明确要求修改才走现有 `respond_trait` 或操作页纠正 | 纠正完成重新搜索，过时页面不能重放旧结论。未授权转写仍可听原声 |
 | “放在一起” | 仅把两个或更多不同且有效的长期引用传 `mix_sources(together)`。若已处于 P2 搭配，显式换伴才用 `previous/locked` | D3 预览换图不销毁原 P2 搭配。P2 接受新组合后才替换旧组合。过期重新选，不自动收藏 |
 | “想个提示 / 留住这句话” | 按具体请求分别走 P2 提示或 `keep_association`，沿用其确认、票据、操作键和追溯规则 | 原组合过期先查已有长期记录。无共同标签可直接并置，无法生成提示可保留孩子自己的话 |

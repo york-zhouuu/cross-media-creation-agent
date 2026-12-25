@@ -21,7 +21,7 @@
 | P0 | 验证 Codex 与 Ardot 的创作能力 |
 | P1 | [灵感库基础能力 · 素材导入与存储](docs/p1-inspiration-capture.md) |
 | P2 | [特质生产 · 理解孩子收藏的内容](openspec/changes/produce-inspiration-traits/proposal.md) |
-| P3 | [灵感发现 · 检索、关联、随机探索](openspec/changes/discover-and-recall-inspirations/proposal.md)（设计已定稿，待实施） |
+| P3 | [灵感发现 · 检索、关联、随机探索](docs/p3-discovery.md)（本机已联调，待真机与儿童试玩） |
 | P4 | 创意消费 · 交叉联想与跨媒介转换 |
 | P5 | 作品关联 · 记录、回查与再次创作 |
 
@@ -48,6 +48,12 @@
 2026 年 12 月 18 日确认。收下时先保留基础线索，取用时带着新问题再看。任何两份素材都能先相遇。可独立核实的细节可以复用，创意联想由孩子主动收藏。孩子也能改正、否定或补充系统的解释。
 
 [数据结构与生产流程](openspec/changes/produce-inspiration-traits/design.md) · [入库和个人解释](openspec/changes/produce-inspiration-traits/specs/inspiration-traits/spec.md) · [取用和交叉](openspec/changes/produce-inspiration-traits/specs/contextual-associations/spec.md) · [实施与验收任务](openspec/changes/produce-inspiration-traits/tasks.md)
+
+### P3 灵感发现与召回
+
+试着问“上周在展厅拍的、有移动感的窗户”，再问“以前还用它想过什么”。保留窗户、换一段声音，再返回原框与鼓点甲的第 1 至 9 秒。没有主题时说“随便看看”先看一件。需要提示时由孩子主动开口。
+
+[用隔离样本试一遍](docs/p3-discovery.md) · [21 个验收案例与实测边界](openspec/changes/discover-and-recall-inspirations/result.md) · [剩余任务](openspec/changes/discover-and-recall-inspirations/tasks.md)
 
 ## 谁负责什么
 

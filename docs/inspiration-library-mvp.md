@@ -15,7 +15,7 @@
 | P0 | 验证 Codex 与 Ardot 的创作能力 | 能否用两段不同的鼓点排列同一个图形，独立修改并再次读回？ | [技术验证通过](../openspec/changes/verify-ardot-star-rhythm/result.md) |
 | P1 | 灵感库基础能力 · 素材导入与存储 | 孩子能否随手留住在意的内容，之后仍能打开当时选的部分和自己的感受？ | [P1.1 至 P1.4 已完成本机联合测试](p1-collection-results.md)，[P1.5 手机与电脑接收](../openspec/changes/pair-mobile-capture-relay/result.md)本机联调通过，待真机跨网验收 |
 | P2 | 特质生产 · 理解孩子收藏的内容 | 能否解释特质从哪里来，换搭配后哪些仍然成立？ | [28 个场景本机验收通过](../openspec/changes/produce-inspiration-traits/result.md)，待真实模型效果和儿童试玩 |
-| P3 | 灵感发现 · 检索、关联、随机探索 | 有印象时能否找回，没主题时能否遇见值得尝试的搭配？ | [设计已定稿](../openspec/changes/discover-and-recall-inspirations/proposal.md)，待实施 · [验收清单](../openspec/changes/discover-and-recall-inspirations/acceptance.md) |
+| P3 | 灵感发现 · 检索、关联、随机探索 | 有印象时能否找回，没主题时能否遇见值得尝试的搭配？ | [三条路径已通过本机联调](../openspec/changes/discover-and-recall-inspirations/result.md)，待真机及儿童试玩 · [试用步骤](p3-discovery.md) |
 | P4 | 创意消费 · 交叉联想与跨媒介转换 | 孩子能否把发现用进 Ardot 作品，还能按自己的想法改？ | 后续 |
 | P5 | 作品关联 · 记录、回查与再次创作 | 能否从作品回到原片段，从片段找到旧作品，再发起一次创作？ | 后续 |
 

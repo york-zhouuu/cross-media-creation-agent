@@ -1,3 +1,4 @@
+import {registerDiscovery} from './discovery.mjs';
 import {spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createInterface} from 'node:readline';
@@ -29,6 +30,7 @@ process.stdin.on('end', () => worker.stdin.end());
 setInterval(() => ask('expire',{}).catch(()=>{}), 60000).unref();
 
 const mcp = new McpServer({name:'tonggan-sound',version:'1.0.0'});
+if(process.env.TONGGAN_DISCOVERY!=='0')registerDiscovery(mcp,ask);
 const uri = 'ui://tonggan/sound-p1.html';
 const token = z.string().regex(/^[0-9a-f]{32}$/);
 const record = z.object({id:z.string().min(1),version:z.number().int().positive()}).strict();
@@ -63,7 +65,8 @@ function tool(name,description,inputSchema,{page=false,app=false,read=false,exte
   });
 }
 tool('open_sound','打开通感选段或录音页。collect 收藏，create 临时试用，record 录原声，comment 给指定对象补一句，listen 按原位置回听。可传已授权来源或库记录 ID 与版本。保留返回的两个标识以便查询。',{
-  intent:z.enum(['collect','create','record','comment','listen']),target:target.optional()
+  intent:z.enum(['collect','create','record','comment','listen']),target:target.optional(),
+  discovery_id:token.optional(),slot:z.number().int().min(0).max(4).optional(),note:record.optional()
 },{page:true,read:true});
 tool('stage_sound','仅供页面暂存本次主动选择的 WAV。',{
   ...request,audio:encoded,title:z.string().min(1).max(256),recording:z.boolean()
@@ -95,7 +98,8 @@ tool('search_capture','按原文、标题、地点、网址、点评或已获授
   query:z.string().min(1).max(1000),include_full_text:z.boolean().optional()
 },{read:true});
 tool('open_capture','打开通感收藏页。qq 曲目链接或补音频，image 图片圈选和拍照，text 自写，pdf 选页，article 公众号。传目标可回看或补充。',{
-  mode:z.enum(['qq','image','text','pdf','article']),target:record.optional()
+  mode:z.enum(['qq','image','text','pdf','article']),target:record.optional(),
+  discovery_id:token.optional(),slot:z.number().int().min(0).max(4).optional()
 },{page:'capture',read:true});
 tool('capture_action','仅限操作页。确认时写入，检查 QQ 音乐时访问曲目页。',{
   request_id:token,action:z.enum(['verify','save','cancel','result','file','page','transcript','correct_transcript','retry_transcript']),

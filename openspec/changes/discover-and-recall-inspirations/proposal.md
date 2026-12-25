@@ -1,6 +1,6 @@
 # P3 灵感发现与召回 · 找那扇窗，也可以先随便看看
 
-**P3 产品设计已确认，待实施。** [三段操作旅程](design.md) · [召回逻辑](detailed-design.md) · [可复跑的验收设计](acceptance.md) · [分组任务](tasks.md) · [审阅](review.md)
+**P3 三条链路已本机联调，真机与儿童试玩待验。** [验收结果](result.md) · [三段操作旅程](design.md) · [召回逻辑](detailed-design.md) · [可复跑的验收设计](acceptance.md) · [分组任务](tasks.md) · [审阅](review.md)
 
 ## Why
 
